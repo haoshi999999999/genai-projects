@@ -1364,24 +1364,22 @@ class DocumentIngestion:
         k=5,
         source=None,
         include_historical=False,
-        as_of=None
+        as_of=None,
+        include_shared=False
     ):
 
         """
-        Search private and shared document indexes.
+        Search the authenticated user's private document index
+        and optionally the shared document index.
+
+        include_shared=False:
+            Search only private documents.
+
+        include_shared=True:
+            Search both private and shared documents.
 
         Default:
             Search only the effective version of each document.
-
-        include_historical=True:
-            Search all versions effective on or before as_of.
-
-        Adaptive retrieval:
-            Increase the FAISS candidate limit when filtering
-            removes too many candidates.
-
-        Existing calls using query, user_id, k, and source
-        continue to work.
         """
 
         # --------------------------------------------------
@@ -1404,6 +1402,11 @@ class DocumentIngestion:
                 "k must be between 1 and 20."
             )
 
+        if not isinstance(include_shared, bool):
+           raise ValueError(
+               "include_shared must be a boolean."
+            )
+
         if as_of is not None:
 
             as_of = self._parse_date(
@@ -1414,21 +1417,19 @@ class DocumentIngestion:
         # 2. Get shared and private stores
         # --------------------------------------------------
 
-        stores = [
-            (
-                "shared",
-                self.shared_store
-            ),
+        stores = []
 
-            (
-                "private",
-                self._get_store(
-                    user_id=normalized_user_id,
-                    is_shared=False
-                )
+        if include_shared:
+            stores.append(
+                ("shared", self.shared_store)
             )
 
-        ]
+        stores.append(
+            ("private", self._get_store(
+                user_id=normalized_user_id,
+                is_shared=False
+            ))
+        )
 
         results = []
 
