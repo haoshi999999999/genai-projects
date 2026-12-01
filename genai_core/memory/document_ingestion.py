@@ -2,6 +2,7 @@ import hashlib
 import logging
 import uuid
 import shutil
+import time
 
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -1020,9 +1021,13 @@ class DocumentIngestion:
             is_shared=is_shared
         )
 
+        stage_start = time.perf_counter()
+
         file_hash = self._get_file_hash(
             path
         )
+
+        hashing_time = time.perf_counter() - stage_start
 
         upload_date = datetime.now(
             timezone.utc
@@ -1179,11 +1184,15 @@ class DocumentIngestion:
                 document_id
             )
 
+            stage_start = time.perf_counter()
+
             self._save_store(
                 store,
                 user_id=normalized_user_id,
                 is_shared=is_shared
             )
+
+            persistence_time = time.perf_counter() - stage_start
 
             return {
 
@@ -1224,7 +1233,11 @@ class DocumentIngestion:
                 encoding="utf-8"
             )
 
+        stage_start = time.perf_counter()
+
         loaded_documents = loader.load()
+
+        loading_time = time.perf_counter() - stage_start
 
         if not loaded_documents:
 
@@ -1236,9 +1249,13 @@ class DocumentIngestion:
         # 10. Split document into chunks
         # --------------------------------------------------
 
+        stage_start = time.perf_counter()
+
         chunks = self.splitter.split_documents(
             loaded_documents
         )
+
+        splitting_time = time.perf_counter() - stage_start
 
         if not chunks:
 
@@ -1266,6 +1283,8 @@ class DocumentIngestion:
         # 12. Add new version to FAISS
         # --------------------------------------------------
 
+        stage_start = time.perf_counter()
+
         if store is None:
 
             store = FAISS.from_documents(
@@ -1278,6 +1297,8 @@ class DocumentIngestion:
             store.add_documents(
                 chunks
             )
+
+        embedding_indexing_time = time.perf_counter() - stage_start
 
         # --------------------------------------------------
         # 13. Refresh version lifecycle
@@ -1292,11 +1313,15 @@ class DocumentIngestion:
         # 14. Persist FAISS index
         # --------------------------------------------------
 
+        stage_start = time.perf_counter()
+
         self._save_store(
             store,
             user_id=normalized_user_id,
             is_shared=is_shared
         )
+
+        persistence_time = time.perf_counter() - stage_start
 
         # Update in-memory references.
         if is_shared:
@@ -1317,6 +1342,24 @@ class DocumentIngestion:
             document_name,
             document_version,
             len(chunks)
+        )
+
+        logger.info(
+            """
+            INGESTION PERFORMANCE BREAKDOWN
+            --------------------------------
+            File hashing:             %.4f seconds
+            Document loading:        %.4f seconds
+            Text splitting:          %.4f seconds
+            Embedding + FAISS:        %.4f seconds
+            FAISS persistence:       %.4f seconds
+            --------------------------------
+            """,
+            hashing_time,
+            loading_time,
+            splitting_time,
+            embedding_indexing_time,
+            persistence_time
         )
 
         return {
@@ -1464,6 +1507,20 @@ class DocumentIngestion:
                     total_documents
                 )
 
+                logger.info(
+                    "RAG SEARCH | User: %s | Scope: %s | Query: %s | "
+                    "Requested k: %s | Total chunks: %s | Initial candidates: %s | "
+                    "Historical: %s | Source: %s",
+                    normalized_user_id,
+                    store_scope,
+                    query,
+                    k,
+                    total_documents,
+                    candidate_limit,
+                    include_historical,
+                    source
+                )
+
                 # --------------------------------------------------
                 # 4. Calculate version filtering information ONCE
                 # --------------------------------------------------
@@ -1495,6 +1552,30 @@ class DocumentIngestion:
                         query,
                         k=candidate_limit
                     )
+
+                    logger.info(
+                        "FAISS RESULTS | Scope: %s | Candidates returned: %s",
+                        store_scope,
+                        len(candidates)
+                    )
+
+                    for rank, (document, score) in enumerate(candidates, start=1):
+
+                        metadata = document.metadata
+
+                        logger.info(
+                            "FAISS CANDIDATE | Rank: %s | Score: %.4f | "
+                            "Document: %s | Version: %s | Status: %s | "
+                            "Source: %s | Content: %.200s",
+                            rank,
+                            score,
+                            metadata.get("document_name"),
+                            metadata.get("document_version"),
+                            metadata.get("version_status"),
+                            metadata.get("source"),
+                            document.page_content.replace("\n", " ")
+                        )
+
 
                     filtered_results = []
 
@@ -1555,6 +1636,16 @@ class DocumentIngestion:
                                 (document, score)
                             )
 
+                    logger.info(
+                        "RAG FILTERING | Scope: %s | Candidates: %s | "
+                        "Survived: %s | Filtered out: %s | Candidate limit: %s",
+                        store_scope,
+                        len(candidates),
+                        len(filtered_results),
+                        len(candidates) - len(filtered_results),
+                        candidate_limit
+                    )
+                    
                     # --------------------------------------------------
                     # 7. Decide whether more candidates are needed
                     # --------------------------------------------------
@@ -1610,15 +1701,73 @@ class DocumentIngestion:
         )
 
         # --------------------------------------------------
-        # 10. Return top-k documents
+        # 10. Select final top-k documents
+        # --------------------------------------------------
+
+        final_results = results[:k]
+
+        logger.info(
+            "RAG FINAL RESULTS | User: %s | Total candidates: %s | "
+            "Final chunks: %s",
+            normalized_user_id,
+            len(results),
+            len(final_results)
+        )
+
+        # --------------------------------------------------
+        # 11. Log final retrieved chunks
+        # --------------------------------------------------
+
+        for rank, (document, score) in enumerate(final_results, start=1):
+
+            metadata = document.metadata
+
+            logger.info(
+                "RAG FINAL CHUNK | Rank: %s | Score: %.4f | "
+                "Document: %s | Version: %s | Status: %s | "
+                "Source: %s | Content: %.300s",
+                rank,
+                score,
+                metadata.get("document_name"),
+                metadata.get("document_version"),
+                metadata.get("version_status"),
+                metadata.get("source"),
+                document.page_content.replace("\n", " ")
+            )
+
+        # --------------------------------------------------
+        # 12. Return final documents
         # --------------------------------------------------
 
         return [
-
             document
+            for document, score in final_results
+        ]
 
-            for document, score in results[:k]
+        # --------------------------------------------------
+        # 10. Return top-k documents
+        # --------------------------------------------------
 
+        for rank, (document, score) in enumerate(final_results, start=1):
+
+            metadata = document.metadata
+
+            logger.info(
+                "RAG FINAL CHUNK | Rank: %s | Score: %.4f | "
+                "Document: %s | Version: %s | Status: %s | "
+                "Source: %s | Content: %.300s",
+                rank,
+                score,
+                metadata.get("document_name"),
+                metadata.get("document_version"),
+                metadata.get("version_status"),
+                metadata.get("source"),
+                document.page_content.replace("\n", " ")
+            )
+
+        return [
+            document
+            for document, score in final_results
         ]
 
     # ==================================================

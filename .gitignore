@@ -95,6 +95,9 @@ desktop.ini
 *.orig
 *.swp
 
+# Local demo materials
+Demo/V2/
+
 # Demo video captions
 *.srt
 *~
