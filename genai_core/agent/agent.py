@@ -1,3 +1,4 @@
+import os
 import uuid
 import logging
 import inspect
@@ -191,7 +192,15 @@ class Agent:
         )
 
         # Document ingestion and FAISS retrieval.
-        self.docs = DocumentIngestion(embeddings)
+        document_store_path = os.getenv(
+            "DOCUMENT_STORE_PATH",
+            "memory/document_store"
+        )
+
+        self.docs = DocumentIngestion(
+            embeddings,
+            persist_dir=document_store_path
+        )
 
         # User-specific conversation sessions.
         self.history = {}
