@@ -95,6 +95,10 @@ desktop.ini
 *.orig
 *.swp
 
+# Local scalability test indexes
+/genai_core/memory/scalability_test_store/
+/genai_core/memory/scalability_timing_store/
+
 # Local demo materials
 Demo/V2/
 
