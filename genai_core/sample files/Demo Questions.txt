@@ -1,0 +1,20 @@
+
+1. Explain how artificial intelligence differs from traditional rule-based software. Give me three practical examples of how AI is used in business.
+
+2. Explain how a modern web application works. Describe the roles of a React frontend, a Python FastAPI backend, and a PostgreSQL database. How do these components communicate with each other?
+
+
+RAG related questions:
+
+1. What employee benefits does the company provide? Include medical and dental insurance, paid holidays, and annual sick leave entitlement.
+
+2. According to the uploaded travel policy, what is the company's hotel reimbursement limit?
+
+3. What are the subscription pricing and storage limits of Northstar Analytics?
+
+
+1. According to the current version of the Vacation Policy, what is the annual vacation entitlement? Also, explain how it differs from Version 1.0.
+
+2. What is the annual vacation entitlement in the current Vacation Policy?
+
+3. Compare Version 1.0 and Version 2.0 of the Vacation Policy.
