@@ -1,0 +1,61 @@
+.admin-users-page {
+  max-width: 1200px;
+  margin: 40px auto;
+  padding: 0 24px;
+}
+
+.admin-users-description {
+  margin-bottom: 24px;
+  color: #666;
+}
+
+.admin-users-table-container {
+  overflow-x: auto;
+}
+
+.admin-users-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-users-table th,
+.admin-users-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #ddd;
+}
+
+.admin-users-table th {
+  font-weight: 600;
+  background-color: #111827;
+  color: #fff;
+}
+
+.admin-users-table select {
+  padding: 6px 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+
+.admin-users-table button {
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.admin-users-table button + button {
+  margin-left: 8px;
+}
+
+.admin-users-table button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.admin-users-error {
+  color: #c62828;
+}
+
+.admin-users-success {
+  color: #2e7d32;
+  margin-bottom: 16px;
+}

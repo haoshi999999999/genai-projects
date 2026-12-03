@@ -11,6 +11,7 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
+
 import jwt
 import secrets
 
@@ -36,13 +37,14 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from sqlalchemy import func
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from groq import AsyncGroq, NotFoundError
 
 from db.database import async_session
-from db.models import User, Session, Message
+from db.models import User, Role, Session, Message
 
 from agent.agent import Agent
 
@@ -335,7 +337,7 @@ def verify_password(
 # 10. JWT HELPERS
 # ==================================================
 
-def create_access_token(email: str):
+def create_access_token(user: User):
 
     expire = datetime.now(
         timezone.utc
@@ -344,7 +346,7 @@ def create_access_token(email: str):
     )
 
     payload = {
-        "sub": email,
+        "sub": str(user.user_id),
         "exp": expire
     }
 
@@ -365,7 +367,6 @@ async def get_current_user(
 ):
 
     if credentials is None:
-
         raise HTTPException(
             status_code=401,
             detail="Authentication required"
@@ -374,39 +375,37 @@ async def get_current_user(
     token = credentials.credentials
 
     try:
-
         payload = jwt.decode(
             token,
             SECRET_KEY,
             algorithms=[ALGORITHM]
         )
 
-        email = payload.get("sub")
+        subject = payload.get("sub")
 
-        if not email:
-
+        if not subject:
             raise HTTPException(
                 status_code=401,
                 detail="Invalid authentication token"
             )
 
-    except jwt.InvalidTokenError:
+        user_id = uuid.UUID(subject)
 
+    except (jwt.InvalidTokenError, ValueError):
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired token"
         )
 
     result = await db.execute(
-        select(User).where(
-            User.email == email
-        )
+        select(User)
+        .options(selectinload(User.role))
+        .where(User.user_id == user_id)
     )
 
     user = result.scalar_one_or_none()
 
     if not user:
-
         raise HTTPException(
             status_code=401,
             detail="User not found"
@@ -415,9 +414,23 @@ async def get_current_user(
     return user
 
 
+async def require_admin(
+    current_user: User = Depends(get_current_user)
+):
+
+    if not current_user.role or current_user.role.name != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Administrator privileges required"
+        )
+
+    return current_user
+
+
 app.include_router(
     create_users_router(
         get_current_user_dependency=get_current_user,
+        require_admin_dependency=require_admin,
         get_db_dependency=get_db,
         document_manager=agent.docs
     )
@@ -436,7 +449,7 @@ async def find_owned_session(
     result = await db.execute(
         select(Session).where(
             Session.id == session_id,
-            Session.user_email == current_user.email
+            Session.user_id == current_user.user_id
         )
     )
 
@@ -581,6 +594,7 @@ class SessionRequest(BaseModel):
 # ==================================================
 # 15. AUTHENTICATION ENDPOINTS
 # ==================================================
+
 @app.post("/register")
 async def register(
     req: RegisterRequest,
@@ -590,6 +604,10 @@ async def register(
     email = req.email.strip().lower()
     first_name = req.first_name.strip()
     last_name = req.last_name.strip()
+
+    # --------------------------------------------------
+    # 1. Validate registration input
+    # --------------------------------------------------
 
     if not email:
         raise HTTPException(
@@ -615,6 +633,10 @@ async def register(
             detail="First name and last name must not exceed 100 characters."
         )
 
+    # --------------------------------------------------
+    # 2. Check whether user already exists
+    # --------------------------------------------------
+
     result = await db.execute(
         select(User).where(
             User.email == email
@@ -629,11 +651,34 @@ async def register(
             detail="User already exists"
         )
 
+    # --------------------------------------------------
+    # 3. Retrieve default user role
+    # --------------------------------------------------
+
+    role_result = await db.execute(
+        select(Role).where(
+            Role.name == "user"
+        )
+    )
+
+    default_role = role_result.scalar_one_or_none()
+
+    if not default_role:
+        raise HTTPException(
+            status_code=500,
+            detail="Default user role is not configured."
+        )
+
+    # --------------------------------------------------
+    # 4. Create new user with default role
+    # --------------------------------------------------
+
     user = User(
         email=email,
         password_hash=hash_password(req.password),
         first_name=first_name,
-        last_name=last_name
+        last_name=last_name,
+        role_id=default_role.role_id
     )
 
     db.add(user)
@@ -680,7 +725,7 @@ async def login(
         await db.commit()
 
     access_token = create_access_token(
-        user.email
+        user
     )
 
     return {
@@ -714,7 +759,7 @@ async def list_sessions(
             Message.session_id == Session.id
         )
         .where(
-            Session.user_email == current_user.email
+            Session.user_id == current_user.user_id
         )
         .group_by(
             Session.id
@@ -765,6 +810,8 @@ async def create_session(
     new_session = Session(
 
         id=uuid.uuid4(),
+
+        user_id=current_user.user_id,
 
         user_email=current_user.email,
 
@@ -1853,7 +1900,7 @@ async def stream_message(
                     return
 
                 # Verify ownership again.
-                if stream_session.user_email != user_id:
+                if stream_session.user_id != current_user.user_id:
 
                     logger.error(
                         "Session ownership changed during streaming."

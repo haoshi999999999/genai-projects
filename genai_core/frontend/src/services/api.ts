@@ -80,9 +80,11 @@ export interface TranslateResponse {
 // ==================================================
 
 export interface UserResponse {
+  user_id: string
   email: string
   first_name: string | null
   last_name: string | null
+  role: 'user' | 'admin'
   status: string
 }
 
@@ -96,6 +98,17 @@ export interface DeleteUserResponse {
   email: string
   status: string
 }
+
+// Admin user management request
+export interface UpdateUserRoleRequest {
+  role: 'user' | 'admin'
+}
+
+// Admin user management response
+export interface AdminUserListResponse extends Array<UserResponse> {}
+
+
+
 // ==================================================
 // Document Interfaces
 // ==================================================
@@ -570,6 +583,78 @@ export async function deleteMyAccount(): Promise<DeleteUserResponse> {
 
     throw new Error(
       errorData?.detail || 'Failed to delete account.'
+    )
+  }
+
+  return await response.json()
+}
+
+// Retrieve all users
+export async function getAllUsers(): Promise<UserResponse[]> {
+
+  const response = await fetch(`${API_BASE_URL}/users/`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'Failed to retrieve users.'
+    )
+  }
+
+  return await response.json()
+}
+
+// change a user's role
+export async function updateUserRole(
+  userId: string,
+  role: 'user' | 'admin'
+): Promise<UserResponse> {
+
+  const response = await fetch(
+    `${API_BASE_URL}/users/${userId}/role`,
+    {
+      method: 'PATCH',
+      headers: {
+        ...getAuthHeaders(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ role }),
+    }
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'Failed to update user role.'
+    )
+  }
+
+  return await response.json()
+}
+
+// delete another user's account
+export async function deleteUser(
+  userId: string
+): Promise<DeleteUserResponse> {
+
+  const response = await fetch(
+    `${API_BASE_URL}/users/${userId}`,
+    {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    }
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'Failed to delete user.'
     )
   }
 

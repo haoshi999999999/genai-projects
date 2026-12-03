@@ -5,6 +5,7 @@ export const navigationTranslations = {
     chat: 'Chat',
     documents: 'Documents',
     settings: 'Settings',
+    admin: 'Admin',
     logout: 'Logout',
   },
 
@@ -12,6 +13,7 @@ export const navigationTranslations = {
     chat: '聊天',
     documents: '文档',
     settings: '设置',
+    admin: '管理',
     logout: '退出登录',
   },
 
@@ -19,6 +21,7 @@ export const navigationTranslations = {
     chat: '聊天',
     documents: '文件',
     settings: '設定',
+    admin: '管理',
     logout: '登出',
   },
 
@@ -26,6 +29,7 @@ export const navigationTranslations = {
     chat: 'Chat',
     documents: 'Dokumente',
     settings: 'Einstellungen',
+    admin: 'Administration',
     logout: 'Abmelden',
   },
 
@@ -33,6 +37,7 @@ export const navigationTranslations = {
     chat: 'Discussion',
     documents: 'Documents',
     settings: 'Paramètres',
+    admin: 'Administration',
     logout: 'Déconnexion',
   },
 
@@ -40,6 +45,7 @@ export const navigationTranslations = {
     chat: 'Чат',
     documents: 'Документы',
     settings: 'Настройки',
+    admin: 'Администрирование',
     logout: 'Выйти',
   },
 } satisfies Record<Language, Record<string, string>>
