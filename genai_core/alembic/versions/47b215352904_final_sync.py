@@ -25,7 +25,7 @@ def upgrade() -> None:
     op.alter_column('sessions', 'user_email',
                existing_type=sa.VARCHAR(),
                nullable=True)
-    op.drop_column('sessions', 'created_at')
+
     # ### end Alembic commands ###
 
 

@@ -1,4 +1,6 @@
-from pydantic import BaseModel
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict
 
 
 class CreateUserRequest(BaseModel):
@@ -7,13 +9,19 @@ class CreateUserRequest(BaseModel):
 
 
 class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    user_id: UUID
     email: str
     first_name: str | None = None
     last_name: str | None = None
+    role: str
     status: str
 
 
 class UpdateUserRequest(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
     first_name: str | None = None
     last_name: str | None = None
     password: str | None = None
@@ -22,3 +30,7 @@ class UpdateUserRequest(BaseModel):
 class DeleteUserResponse(BaseModel):
     email: str
     status: str
+
+
+class UpdateUserRoleRequest(BaseModel):
+    role: str

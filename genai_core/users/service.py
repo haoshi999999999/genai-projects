@@ -2,6 +2,7 @@ import logging
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from uuid import UUID
 
 from users.interfaces import IUserService
 from users.repository import UserRepository
@@ -27,6 +28,21 @@ class UserService(IUserService):
         self.repository = UserRepository(db)
         self.document_manager = document_manager
 
+    def _build_user_response(
+        self,
+        user,
+        response_status: str
+    ) -> UserResponse:
+
+        return UserResponse(
+            user_id=user.user_id,
+            email=user.email,
+            first_name=user.first_name,
+            last_name=user.last_name,
+            role=user.role.name,
+            status=response_status
+        )
+
     async def create_user(
         self,
         request: CreateUserRequest
@@ -46,6 +62,7 @@ class UserService(IUserService):
                 detail="Password is required."
             )
 
+        # Check whether the account already exists.
         existing_user = await self.repository.get_by_email(email)
 
         if existing_user:
@@ -54,18 +71,34 @@ class UserService(IUserService):
                 detail="User already exists."
             )
 
+        # Public account creation always receives the standard user role.
+        default_role = await self.repository.get_role_by_name("user")
+
+        if not default_role:
+            logger.error(
+                "Default user role was not found in the database."
+            )
+
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Default user role is not configured."
+            )
+
         hashed_password = hash_password(request.password)
 
-        user = await self.repository.create(
+        # Create the account with its assigned role.
+        await self.repository.create(
             email=email,
-            password_hash=hashed_password
+            password_hash=hashed_password,
+            role_id=default_role.role_id
         )
 
-        return UserResponse(
-            email=user.email,
-            first_name=user.first_name,
-            last_name=user.last_name,
-            status="created"
+        # Reload the user to retrieve the eagerly loaded role relationship.
+        user = await self.repository.get_by_email(email)
+
+        return self._build_user_response(
+            user,
+            "created"
         )
 
     async def get_user(
@@ -83,11 +116,97 @@ class UserService(IUserService):
                 detail="User not found."
             )
 
-        return UserResponse(
-            email=user.email,
-            first_name=user.first_name,
-            last_name=user.last_name,
-            status="found"
+        return self._build_user_response(
+            user,
+            "found"
+        )
+
+    async def list_users(self) -> list[UserResponse]:
+
+        users = await self.repository.list_all()
+
+        return [
+            self._build_user_response(
+                user,
+                "found"
+            )
+            for user in users
+        ]
+
+    async def update_user_role(
+        self,
+        user_id: UUID,
+        new_role: str,
+        current_admin_id: UUID
+    ) -> UserResponse:
+
+        # 1. Validate the requested role.
+        new_role = new_role.strip().lower()
+
+        if new_role not in ("user", "admin"):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid role. Allowed roles: user, admin."
+            )
+
+        # 2. Retrieve the target account.
+        user = await self.repository.get_by_id(user_id)
+
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found."
+            )
+
+        # Prevent administrators from demoting their own account.
+        if (
+            user.user_id == current_admin_id
+            and user.role.name == "admin"
+            and new_role == "user"
+           ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Administrators cannot demote their own accounts."
+        )
+
+        # 3. Retrieve the requested role.
+        role = await self.repository.get_role_by_name(new_role)
+
+        if not role:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Requested role is not configured."
+            )
+
+        # 4. Avoid unnecessary database updates.
+        if user.role.name == new_role:
+            return self._build_user_response(
+                user,
+                "unchanged"
+            )
+
+        # 5. Prevent demoting the last administrator.
+        if user.role.name == "admin" and new_role == "user":
+
+            admin_count = await self.repository.count_admins()
+
+            if admin_count <= 1:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Cannot demote the last administrator."
+                )
+
+        # 6. Update the user's role.
+        user.role_id = role.role_id
+
+        await self.repository.update(user)
+
+        # 7. Reload the user with the role relationship.
+        user = await self.repository.get_by_id(user_id)
+
+        return self._build_user_response(
+            user,
+            "updated"
         )
 
     async def update_user(
@@ -168,11 +287,12 @@ class UserService(IUserService):
 
         await self.repository.update(user)
 
-        return UserResponse(
-            email=user.email,
-            first_name=user.first_name,
-            last_name=user.last_name,
-            status="updated"
+        # Reload to ensure the role relationship is available.
+        user = await self.repository.get_by_email(email)
+
+        return self._build_user_response(
+            user,
+            "updated"
         )
 
     async def delete_user(
@@ -190,12 +310,83 @@ class UserService(IUserService):
                 detail="User not found."
             )
 
+        # Prevent deletion of the last administrator.
+        if user.role.name == "admin":
+
+            admin_count = await self.repository.count_admins()
+
+            if admin_count <= 1:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Cannot delete the last administrator."
+                )
+
         try:
 
             # 1. Delete the user's private document store.
             self.document_manager.delete_user_store(email)
 
             # 2. Delete database records.
+            await self.repository.delete(user)
+
+        except Exception:
+
+            logger.exception(
+                "Account deletion failed for user: %s",
+                email
+            )
+
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Account deletion failed."
+            )
+
+        return DeleteUserResponse(
+            email=email,
+            status="deleted"
+        )
+
+    async def delete_user_by_id(
+        self,
+        user_id: UUID,
+        current_admin_id: UUID
+    ) -> DeleteUserResponse:
+
+        # 1. Prevent administrators from deleting themselves.
+        if user_id == current_admin_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Administrators cannot delete their own accounts through this endpoint."
+            )
+
+        # 2. Retrieve the target account.
+        user = await self.repository.get_by_id(user_id)
+
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found."
+            )
+
+        # 3. Protect the last administrator.
+        if user.role.name == "admin":
+
+            admin_count = await self.repository.count_admins()
+
+            if admin_count <= 1:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Cannot delete the last administrator."
+                )
+
+        email = user.email
+
+        try:
+
+            # 4. Delete the user's private document store.
+            self.document_manager.delete_user_store(email)
+
+            # 5. Delete database records.
             await self.repository.delete(user)
 
         except Exception:

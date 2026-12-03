@@ -1,6 +1,10 @@
 import { useNavigate, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+
 import { getSavedLanguage } from '../i18n/language'
 import { navigationTranslations } from '../i18n/navigationTranslations'
+import { getMyAccount } from '../services/api'
+
 import './PageNavigation.css'
 
 interface PageNavigationProps {
@@ -10,8 +14,25 @@ interface PageNavigationProps {
 function PageNavigation({ logoutLabel }: PageNavigationProps) {
   const navigate = useNavigate()
   const location = useLocation()
+
   const language = getSavedLanguage()
   const t = navigationTranslations[language]
+
+  const [isAdmin, setIsAdmin] = useState(false)
+
+  useEffect(() => {
+    async function loadCurrentUser() {
+      try {
+        const user = await getMyAccount()
+        setIsAdmin(user.role === 'admin')
+      } catch {
+        setIsAdmin(false)
+      }
+    }
+
+    void loadCurrentUser()
+  }, [])
+
   const translatedLogoutLabel = logoutLabel ?? t.logout
 
   const handleLogout = () => {
@@ -59,6 +80,20 @@ function PageNavigation({ logoutLabel }: PageNavigationProps) {
         >
           {t.settings}
         </button>
+
+        {isAdmin && (
+          <button
+            type="button"
+            className={
+              location.pathname === '/admin/users'
+                ? 'navigation-link active'
+                : 'navigation-link'
+            }
+            onClick={() => navigate('/admin/users')}
+          >
+            {t.admin}
+          </button>
+        )}
       </div>
 
       <button

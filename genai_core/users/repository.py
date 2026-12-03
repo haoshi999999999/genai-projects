@@ -1,7 +1,8 @@
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, func
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-from db.models import User, Session, Message
+from db.models import User, Role, Session, Message
 
 
 class UserRepository:
@@ -11,19 +12,57 @@ class UserRepository:
 
     async def get_by_email(self, email: str):
         result = await self.db.execute(
-            select(User).where(User.email == email)
+            select(User)
+            .options(selectinload(User.role))
+            .where(User.email == email)
         )
 
         return result.scalar_one_or_none()
 
+    async def get_by_id(self, user_id):
+        result = await self.db.execute(
+            select(User)
+            .options(selectinload(User.role))
+            .where(User.user_id == user_id)
+        )
+
+        return result.scalar_one_or_none()
+
+    async def list_all(self):
+        result = await self.db.execute(
+            select(User)
+            .options(selectinload(User.role))
+            .order_by(User.email)
+        )
+
+        return result.scalars().all()
+
+    async def get_role_by_name(self, role_name: str):
+        result = await self.db.execute(
+            select(Role).where(Role.name == role_name)
+        )
+
+        return result.scalar_one_or_none()
+
+    async def count_admins(self):
+        result = await self.db.execute(
+            select(func.count(User.user_id))
+            .join(Role, User.role_id == Role.role_id)
+            .where(Role.name == "admin")
+        )
+
+        return result.scalar_one()
+
     async def create(
         self,
         email: str,
-        password_hash: str
+        password_hash: str,
+        role_id: int
     ):
         user = User(
             email=email,
-            password_hash=password_hash
+            password_hash=password_hash,
+            role_id=role_id
         )
 
         self.db.add(user)
@@ -34,6 +73,7 @@ class UserRepository:
         return user
 
     async def update(self, user: User):
+
         await self.db.commit()
         await self.db.refresh(user)
 
@@ -48,7 +88,7 @@ class UserRepository:
                 delete(Message).where(
                     Message.session_id.in_(
                         select(Session.id).where(
-                            Session.user_email == user.email
+                            Session.user_id == user.user_id
                         )
                     )
                 )
@@ -57,7 +97,7 @@ class UserRepository:
             # 2. Delete the user's sessions.
             await self.db.execute(
                 delete(Session).where(
-                    Session.user_email == user.email
+                    Session.user_id == user.user_id
                 )
             )
 
