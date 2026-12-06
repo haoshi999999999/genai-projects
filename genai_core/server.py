@@ -10,7 +10,7 @@ import tempfile
 from pathlib import Path
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
-
+from mfa.router import create_mfa_router
 
 import jwt
 import secrets
@@ -44,10 +44,22 @@ from sqlalchemy.future import select
 from groq import AsyncGroq, NotFoundError
 
 from db.database import async_session
-from db.models import User, Role, Session, Message
-
 from agent.agent import Agent
 
+from db.models import (
+    User,
+    Role,
+    Session,
+    Message,
+    UserMFA,
+)
+
+from mfa.schemas import MFALoginRequest
+
+from mfa.service import (
+    verify_login_totp_code,
+    verify_recovery_code,
+)
 
 # ==================================================
 # 1. LOGGING
@@ -337,17 +349,15 @@ def verify_password(
 # 10. JWT HELPERS
 # ==================================================
 
-def create_access_token(user: User):
-
-    expire = datetime.now(
-        timezone.utc
-    ) + timedelta(
+def create_access_token(user):
+    expire = datetime.now(timezone.utc) + timedelta(
         minutes=ACCESS_TOKEN_EXPIRE_MINUTES
     )
 
     payload = {
         "sub": str(user.user_id),
-        "exp": expire
+        "exp": expire,
+        "purpose": "access",
     }
 
     return jwt.encode(
@@ -356,6 +366,18 @@ def create_access_token(user: User):
         algorithm=ALGORITHM
     )
 
+
+def create_mfa_challenge_token(user):
+    expire = datetime.now(timezone.utc) + timedelta(minutes=5)
+
+    payload = {
+        "sub": str(user.user_id),
+        "exp": expire,
+        "purpose": "mfa_challenge",
+        "jti": secrets.token_urlsafe(16),
+    }
+
+    return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 # ==================================================
 # 11. AUTHENTICATION DEPENDENCY
@@ -380,6 +402,15 @@ async def get_current_user(
             SECRET_KEY,
             algorithms=[ALGORITHM]
         )
+
+        # Only access tokens can authenticate API requests.
+        token_purpose = payload.get("purpose")
+
+        if token_purpose != "access":
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid token purpose"
+            )
 
         subject = payload.get("sub")
 
@@ -433,6 +464,14 @@ app.include_router(
         require_admin_dependency=require_admin,
         get_db_dependency=get_db,
         document_manager=agent.docs
+    )
+)
+
+app.include_router(
+    create_mfa_router(
+        get_current_user_dependency=get_current_user,
+        require_admin_dependency=require_admin,
+        get_db_dependency=get_db,
     )
 )
 
@@ -705,6 +744,10 @@ async def login(
 
     user = result.scalar_one_or_none()
 
+    # --------------------------------------------------
+    # 1. Verify email and password
+    # --------------------------------------------------
+
     if not user or not verify_password(
         req.password,
         user.password_hash
@@ -715,7 +758,10 @@ async def login(
             detail="Invalid credentials"
         )
 
-    # Upgrade legacy hashes to Argon2.
+    # --------------------------------------------------
+    # 2. Upgrade legacy password hashes to Argon2
+    # --------------------------------------------------
+
     if not user.password_hash.startswith("$argon2"):
 
         user.password_hash = hash_password(
@@ -724,20 +770,171 @@ async def login(
 
         await db.commit()
 
+    # --------------------------------------------------
+    # 3. Check whether MFA is enabled
+    # --------------------------------------------------
+
+    mfa_result = await db.execute(
+        select(UserMFA).where(
+            UserMFA.user_id == user.user_id
+        )
+    )
+
+    user_mfa = mfa_result.scalar_one_or_none()
+
+    # --------------------------------------------------
+    # 4. MFA-enabled users must complete MFA first
+    # --------------------------------------------------
+
+    if user_mfa and user_mfa.mfa_enabled:
+
+        challenge_token = create_mfa_challenge_token(
+            user
+        )
+
+        return {
+            "status": "mfa_required",
+            "mfa_required": True,
+            "challenge_token": challenge_token,
+            "token_type": "bearer"
+        }
+
+    # --------------------------------------------------
+    # 5. Users without MFA receive normal access JWT
+    # --------------------------------------------------
+
     access_token = create_access_token(
         user
     )
 
     return {
-
         "status": "logged_in",
-
+        "mfa_required": False,
         "access_token": access_token,
-
         "token_type": "bearer"
-
     }
 
+@app.post("/login/mfa")
+async def login_with_mfa(
+    req: MFALoginRequest,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Complete MFA authentication.
+
+    Accepts either:
+    - A six-digit TOTP code.
+    - A one-time recovery code.
+
+    Issues an access token only after successful verification.
+    """
+
+    # --------------------------------------------------
+    # 1. Validate the temporary MFA challenge token
+    # --------------------------------------------------
+
+    try:
+        payload = jwt.decode(
+            req.challenge_token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        if payload.get("purpose") != "mfa_challenge":
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid MFA challenge token."
+            )
+
+        subject = payload.get("sub")
+
+        if not subject:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid MFA challenge token."
+            )
+
+        user_id = uuid.UUID(subject)
+
+    except (jwt.InvalidTokenError, ValueError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired MFA challenge token."
+        )
+
+    # --------------------------------------------------
+    # 2. Retrieve the user
+    # --------------------------------------------------
+
+    result = await db.execute(
+        select(User).where(
+            User.user_id == user_id
+        )
+    )
+
+    user = result.scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(
+            status_code=401,
+            detail="User not found."
+        )
+
+    # --------------------------------------------------
+    # 3. Verify TOTP or recovery code
+    # --------------------------------------------------
+
+    code = req.code.strip()
+
+    try:
+
+        # Six-digit codes are treated as TOTP.
+        if len(code) == 6 and code.isdigit():
+
+            verified = await verify_login_totp_code(
+                db,
+                user_id,
+                code
+            )
+
+        else:
+
+            # Other codes are treated as recovery codes.
+            verified = await verify_recovery_code(
+                db,
+                user_id,
+                code
+            )
+
+    except Exception:
+
+        logger.exception(
+            "MFA verification failed unexpectedly for user %s",
+            user.email
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail="MFA verification failed. Please try again."
+        )
+
+    if not verified:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired authentication code."
+        )
+
+    # --------------------------------------------------
+    # 4. Issue the normal access token
+    # --------------------------------------------------
+
+    access_token = create_access_token(user)
+
+    return {
+        "status": "logged_in",
+        "access_token": access_token,
+        "token_type": "bearer"
+    }
 
 # ==================================================
 # 16. SESSION ENDPOINTS

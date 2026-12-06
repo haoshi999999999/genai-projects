@@ -7,6 +7,8 @@ from sqlalchemy import (
     ForeignKey,
     DateTime,
     Integer,
+    BigInteger,
+    Boolean,
     func,
 )
 from sqlalchemy.orm import declarative_base, relationship
@@ -47,6 +49,114 @@ class User(Base):
         "Session",
         back_populates="user",
         foreign_keys="Session.user_id",
+    )
+
+    mfa = relationship(
+        "UserMFA",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
+    mfa_recovery_codes = relationship(
+    "UserMFARecoveryCode",
+    back_populates="user",
+    cascade="all, delete-orphan",
+    )
+
+
+class UserMFA(Base):
+    __tablename__ = "user_mfa"
+
+    user_mfa_id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    user_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("users.user_id", ondelete="CASCADE"),
+        nullable=False,
+        unique=True,
+    )
+
+    # MFA configuration
+    mfa_enabled = Column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
+
+    mfa_secret_encrypted = Column(Text, nullable=True)
+
+    mfa_pending_secret_encrypted = Column(Text, nullable=True)
+
+    mfa_pending_expires_at = Column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    mfa_enabled_at = Column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    mfa_last_used_step = Column(BigInteger, nullable=True)
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    updated_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+        nullable=False,
+    )
+
+    user = relationship(
+        "User",
+        back_populates="mfa",
+    )
+
+class UserMFARecoveryCode(Base):
+    __tablename__ = "user_mfa_recovery_codes"
+
+    recovery_code_id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    user_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("users.user_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+
+    code_hash = Column(
+        String(255),
+        nullable=False,
+    )
+
+    used_at = Column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    user = relationship(
+        "User",
+        back_populates="mfa_recovery_codes",
     )
 
 

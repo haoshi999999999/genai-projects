@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { QRCodeSVG } from 'qrcode.react'
 
 import PageNavigation from '../components/PageNavigation'
 
@@ -7,6 +8,11 @@ import {
   getMyAccount,
   updateMyAccount,
   deleteMyAccount,
+  getMFAStatus,
+  startMFAEnrollment,
+  confirmMFAEnrollment,
+  disableMFA,
+  regenerateRecoveryCodes,
 } from '../services/api'
 
 import { getSavedLanguage } from '../i18n/language'
@@ -32,6 +38,21 @@ function SettingsPage() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [isUpdating, setIsUpdating] = useState(false)
+
+// Multi-Factor Authentication
+const [mfaEnabled, setMfaEnabled] = useState(false)
+const [isLoadingMFA, setIsLoadingMFA] = useState(true)
+const [isStartingMFA, setIsStartingMFA] = useState(false)
+const [isConfirmingMFA, setIsConfirmingMFA] = useState(false)
+
+const [provisioningUri, setProvisioningUri] = useState('')
+const [verificationCode, setVerificationCode] = useState('')
+
+// MFA management
+const [mfaActionCode, setMfaActionCode] = useState('')
+const [isDisablingMFA, setIsDisablingMFA] = useState(false)
+const [isGeneratingRecoveryCodes, setIsGeneratingRecoveryCodes] = useState(false)
+const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
 
   // Account deletion
   const [isDeleting, setIsDeleting] = useState(false)
@@ -66,6 +87,204 @@ function SettingsPage() {
     void loadAccount()
   }, [])
 
+  // Load MFA status independently from account information
+  useEffect(() => {
+    const loadMFAStatus = async () => {
+      try {
+        setIsLoadingMFA(true)
+
+        const result = await getMFAStatus()
+
+        setMfaEnabled(result.mfa_enabled)
+      } catch (error) {
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : t.mfaError
+        )
+      } finally {
+        setIsLoadingMFA(false)
+      }
+    }
+
+    void loadMFAStatus()
+  }, [])
+
+  // Start MFA enrollment
+  const handleStartMFAEnrollment = async () => {
+    if (isStartingMFA || isConfirmingMFA || isDeleting) {
+      return
+    }
+
+    setErrorMessage('')
+    setSuccessMessage('')
+
+    try {
+      setIsStartingMFA(true)
+
+      const result = await startMFAEnrollment()
+
+      setProvisioningUri(result.provisioning_uri)
+      setVerificationCode('')
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : t.mfaError
+      )
+    } finally {
+      setIsStartingMFA(false)
+    }
+  }
+
+  // Confirm MFA enrollment using a TOTP code
+  const handleConfirmMFAEnrollment = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault()
+
+    if (isConfirmingMFA || isDeleting) {
+      return
+    }
+
+    setErrorMessage('')
+    setSuccessMessage('')
+
+    const normalizedCode = verificationCode.trim()
+
+    if (!/^\d{6}$/.test(normalizedCode)) {
+      setErrorMessage(t.invalidCode)
+      return
+    }
+
+    try {
+      setIsConfirmingMFA(true)
+
+      await confirmMFAEnrollment(normalizedCode)
+
+      // Update local MFA state after backend confirmation
+      setMfaEnabled(true)
+
+      // Clear enrollment data from component state
+      setProvisioningUri('')
+      setVerificationCode('')
+
+      setSuccessMessage(t.mfaUpdated)
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : t.mfaError
+      )
+    } finally {
+      setIsConfirmingMFA(false)
+    }
+  }
+
+  // Cancel the enrollment display
+  const handleCancelMFAEnrollment = () => {
+    setProvisioningUri('')
+    setVerificationCode('')
+    setErrorMessage('')
+  }
+
+  // Disable MFA after verifying the user's current TOTP code
+  const handleDisableMFA = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault()
+
+    if (isDisablingMFA || isGeneratingRecoveryCodes || isDeleting) {
+      return
+    }
+
+    setErrorMessage('')
+    setSuccessMessage('')
+
+    const normalizedCode = mfaActionCode.trim()
+
+    if (!/^\d{6}$/.test(normalizedCode)) {
+      setErrorMessage(t.invalidCode)
+      return
+    }
+
+    // Ask for confirmation before disabling MFA
+    if (!window.confirm(t.confirmDisableMFA)) {
+      return
+    }
+
+    try {
+      setIsDisablingMFA(true)
+
+      await disableMFA(normalizedCode)
+
+      // Update local MFA state after successful backend response
+      setMfaEnabled(false)
+      setMfaActionCode('')
+      setRecoveryCodes([])
+      setProvisioningUri('')
+      setVerificationCode('')
+
+      setSuccessMessage(t.mfaUpdated)
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : t.mfaError
+      )
+    } finally {
+      setIsDisablingMFA(false)
+    }
+  }
+
+  // Generate or regenerate one-time recovery codes
+  const handleGenerateRecoveryCodes = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault()
+
+    if (isGeneratingRecoveryCodes || isDisablingMFA || isDeleting) {
+      return
+    }
+
+    setErrorMessage('')
+    setSuccessMessage('')
+
+    const normalizedCode = mfaActionCode.trim()
+
+    if (!/^\d{6}$/.test(normalizedCode)) {
+      setErrorMessage(t.invalidCode)
+      return
+    }
+
+    // Confirm before invalidating previously generated recovery codes
+    if (
+      recoveryCodes.length > 0 &&
+      !window.confirm(t.confirmRegenerateRecoveryCodes)
+    ) {
+      return
+    }
+
+    try {
+      setIsGeneratingRecoveryCodes(true)
+
+      const result = await regenerateRecoveryCodes(normalizedCode)
+
+      // Recovery codes are returned only once.
+      setRecoveryCodes(result.recovery_codes)
+
+      setMfaActionCode('')
+      setSuccessMessage(t.mfaUpdated)
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : t.mfaError
+      )
+    } finally {
+      setIsGeneratingRecoveryCodes(false)
+    }
+  }
   // Update profile information
   const handleProfileUpdate = async (
     event: React.FormEvent<HTMLFormElement>
@@ -359,6 +578,274 @@ function SettingsPage() {
               {isUpdating ? t.updating : t.updatePassword}
             </button>
           </form>
+        </section>
+
+        {/* Multi-Factor Authentication */}
+        <section className="settings-section settings-mfa-section">
+          <h2>{t.mfaSection}</h2>
+
+          <p className="settings-description">
+            {t.mfaDescription}
+          </p>
+
+          {isLoadingMFA ? (
+            <p>{t.loading}</p>
+          ) : (
+            <>
+              <div className="settings-mfa-status">
+                <strong>
+                  {mfaEnabled
+                    ? t.mfaEnabled
+                    : t.mfaDisabled}
+                </strong>
+
+                <p className="settings-description">
+                  {mfaEnabled
+                    ? t.mfaEnabledDescription
+                    : t.mfaDisabledDescription}
+                </p>
+              </div>
+
+              {!mfaEnabled && !provisioningUri && (
+                <button
+                  type="button"
+                  className="settings-primary-button"
+                  onClick={handleStartMFAEnrollment}
+                  disabled={
+                    isStartingMFA ||
+                    isDeleting ||
+                    isConfirmingMFA
+                  }
+                >
+                  {isStartingMFA
+                    ? t.enrollingMFA
+                    : t.enableMFA}
+                </button>
+              )}
+
+              {/* MFA Enrollment */}
+              {!mfaEnabled && provisioningUri && (
+                <div className="settings-mfa-enrollment">
+                  <h3>{t.scanQRCode}</h3>
+
+                  <p className="settings-description">
+                    {t.scanQRCodeDescription}
+                  </p>
+
+                  <div className="settings-mfa-qr">
+                    <QRCodeSVG
+                      value={provisioningUri}
+                      size={220}
+                      level="M"
+                      includeMargin
+                    />
+                  </div>
+
+                  <form onSubmit={handleConfirmMFAEnrollment}>
+                    <div className="settings-form-group">
+                      <label htmlFor="mfa-verification-code">
+                        {t.verificationCode}
+                      </label>
+
+                      <p className="settings-description">
+                        {t.enterVerificationCode}
+                      </p>
+
+                      <input
+                        id="mfa-verification-code"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        value={verificationCode}
+                        onChange={(event) =>
+                          setVerificationCode(
+                            event.target.value
+                              .replace(/\D/g, '')
+                              .slice(0, 6)
+                          )
+                        }
+                        placeholder="000000"
+                        maxLength={6}
+                        required
+                        disabled={isConfirmingMFA}
+                      />
+                    </div>
+
+                    <div className="settings-mfa-actions">
+                      <button
+                        type="submit"
+                        className="settings-primary-button"
+                        disabled={
+                          isConfirmingMFA ||
+                          verificationCode.length !== 6
+                        }
+                      >
+                        {isConfirmingMFA
+                          ? t.updating
+                          : t.confirmMFA}
+                      </button>
+
+                      <button
+                        type="button"
+                        className="settings-secondary-button"
+                        onClick={handleCancelMFAEnrollment}
+                        disabled={isConfirmingMFA}
+                      >
+                        {t.cancelEnrollment}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+                            {/* MFA Management */}
+              {mfaEnabled && (
+                <div className="settings-mfa-management">
+
+                  {/* Recovery Codes */}
+                  <div className="settings-mfa-enrollment">
+                    <h3>{t.recoveryCodes}</h3>
+
+                    <p className="settings-description">
+                      {t.recoveryCodesDescription}
+                    </p>
+
+                    <form onSubmit={handleGenerateRecoveryCodes}>
+                      <div className="settings-form-group">
+                        <label htmlFor="recovery-mfa-code">
+                          {t.verificationCode}
+                        </label>
+
+                        <input
+                          id="recovery-mfa-code"
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          value={mfaActionCode}
+                          onChange={(event) =>
+                            setMfaActionCode(
+                              event.target.value
+                                .replace(/\D/g, '')
+                                .slice(0, 6)
+                            )
+                          }
+                          placeholder="000000"
+                          maxLength={6}
+                          required
+                          disabled={
+                            isGeneratingRecoveryCodes ||
+                            isDisablingMFA
+                          }
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="settings-primary-button"
+                        disabled={
+                          isGeneratingRecoveryCodes ||
+                          isDisablingMFA ||
+                          mfaActionCode.length !== 6
+                        }
+                      >
+                        {isGeneratingRecoveryCodes
+                          ? t.updating
+                          : recoveryCodes.length > 0
+                            ? t.regenerateRecoveryCodes
+                            : t.generateRecoveryCodes}
+                      </button>
+                    </form>
+
+                    {/* Display newly generated recovery codes */}
+                    {recoveryCodes.length > 0 && (
+                      <div className="settings-recovery-codes">
+                        <p className="settings-description">
+                          {t.saveRecoveryCodes}
+                        </p>
+
+                        <ul>
+                          {recoveryCodes.map((code) => (
+                            <li key={code}>
+                              <code>{code}</code>
+                            </li>
+                          ))}
+                        </ul>
+
+                        <button
+                          type="button"
+                          className="settings-secondary-button"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(
+                                recoveryCodes.join('\n')
+                              )
+                              setSuccessMessage(t.recoveryCodesCopied)
+                            } catch {
+                              setErrorMessage(t.mfaError)
+                            }
+                          }}
+                        >
+                          {t.copyRecoveryCodes}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Disable MFA */}
+                  <div className="settings-mfa-enrollment">
+                    <h3>{t.disableMFA}</h3>
+
+                    <p className="settings-description">
+                      {t.disableMFAConfirmation}
+                    </p>
+
+                    <form onSubmit={handleDisableMFA}>
+                      <div className="settings-form-group">
+                        <label htmlFor="disable-mfa-code">
+                          {t.verificationCode}
+                        </label>
+
+                        <input
+                          id="disable-mfa-code"
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          value={mfaActionCode}
+                          onChange={(event) =>
+                            setMfaActionCode(
+                              event.target.value
+                                .replace(/\D/g, '')
+                                .slice(0, 6)
+                            )
+                          }
+                          placeholder="000000"
+                          maxLength={6}
+                          required
+                          disabled={
+                            isDisablingMFA ||
+                            isGeneratingRecoveryCodes
+                          }
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="settings-danger-button"
+                        disabled={
+                          isDisablingMFA ||
+                          isGeneratingRecoveryCodes ||
+                          mfaActionCode.length !== 6
+                        }
+                      >
+                        {isDisablingMFA
+                          ? t.updating
+                          : t.disableMFA}
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </section>
 
         {/* Danger Zone */}

@@ -25,8 +25,34 @@ export interface LoginRequest {
   password: string
 }
 
-// Login response structure
-export interface LoginResponse {
+// Normal login response when MFA is disabled
+export interface LoginAccessTokenResponse {
+  status: string
+  access_token: string
+  token_type: string
+}
+
+// Login response when MFA is enabled
+export interface MFAChallengeResponse {
+  status: string
+  mfa_required: true
+  challenge_token: string
+  token_type: string
+}
+
+// Login can return either response
+export type LoginResponse =
+  | LoginAccessTokenResponse
+  | MFAChallengeResponse
+
+// Request to complete MFA login
+export interface MFALoginRequest {
+  challenge_token: string
+  code: string
+}
+
+// Successful MFA login response
+export interface MFAAccessTokenResponse {
   status: string
   access_token: string
   token_type: string
@@ -107,6 +133,28 @@ export interface UpdateUserRoleRequest {
 // Admin user management response
 export interface AdminUserListResponse extends Array<UserResponse> {}
 
+
+// ==================================================
+// Multi-Factor Authentication Interfaces
+// ==================================================
+
+export interface MFAStatusResponse {
+  mfa_enabled: boolean
+}
+
+export interface MFAEnrollmentResponse {
+  provisioning_uri: string
+  expires_at: string
+}
+
+export interface MFAEnrollmentStatusResponse {
+  status: string
+  message: string
+}
+
+export interface RecoveryCodesResponse {
+  recovery_codes: string[]
+}
 
 
 // ==================================================
@@ -222,6 +270,33 @@ export async function loginUser(
   const data: LoginResponse = await response.json()
 
   return data
+}
+
+// Complete MFA login using an authenticator or recovery code
+export async function loginMFA(
+  request: MFALoginRequest
+): Promise<MFAAccessTokenResponse> {
+
+  const response = await fetch(`${API_BASE_URL}/login/mfa`, {
+    method: 'POST',
+
+    headers: {
+      'Content-Type': 'application/json',
+    },
+
+    body: JSON.stringify(request),
+  })
+
+  if (!response.ok) {
+
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'MFA verification failed. Please try again.'
+    )
+  }
+
+  return await response.json()
 }
 
 // ==================================================
@@ -655,6 +730,144 @@ export async function deleteUser(
 
     throw new Error(
       errorData?.detail || 'Failed to delete user.'
+    )
+  }
+
+  return await response.json()
+}
+
+// ==================================================
+// Multi-Factor Authentication APIs
+// ==================================================
+
+// Get MFA status for the authenticated user
+export async function getMFAStatus(): Promise<MFAStatusResponse> {
+  const response = await fetch(`${API_BASE_URL}/mfa/status`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'Failed to retrieve MFA status.'
+    )
+  }
+
+  return await response.json()
+}
+
+// Start MFA enrollment
+export async function startMFAEnrollment(): Promise<MFAEnrollmentResponse> {
+  const response = await fetch(`${API_BASE_URL}/mfa/enroll`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'Failed to start MFA enrollment.'
+    )
+  }
+
+  return await response.json()
+}
+
+// Confirm MFA enrollment with a TOTP code
+export async function confirmMFAEnrollment(
+  code: string
+): Promise<MFAEnrollmentStatusResponse> {
+  const response = await fetch(`${API_BASE_URL}/mfa/confirm-enrollment`, {
+    method: 'POST',
+    headers: {
+      ...getAuthHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ code }),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'Failed to confirm MFA enrollment.'
+    )
+  }
+
+  return await response.json()
+}
+
+// Disable MFA using a fresh TOTP code
+export async function disableMFA(
+  code: string
+): Promise<MFAEnrollmentStatusResponse> {
+  const response = await fetch(`${API_BASE_URL}/mfa/disable`, {
+    method: 'POST',
+    headers: {
+      ...getAuthHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ code }),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'Failed to disable MFA.'
+    )
+  }
+
+  return await response.json()
+}
+
+// Regenerate recovery codes using a fresh TOTP code
+export async function regenerateRecoveryCodes(
+  code: string
+): Promise<RecoveryCodesResponse> {
+  const response = await fetch(
+    `${API_BASE_URL}/mfa/recovery-codes/regenerate`,
+    {
+      method: 'POST',
+      headers: {
+        ...getAuthHeaders(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ code }),
+    }
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'Failed to regenerate recovery codes.'
+    )
+  }
+
+  return await response.json()
+}
+
+// Reset another user's MFA (administrator only)
+export async function resetUserMFA(
+  userId: string
+): Promise<MFAEnrollmentStatusResponse> {
+  const response = await fetch(
+    `${API_BASE_URL}/mfa/admin-reset/${userId}`,
+    {
+      method: 'POST',
+      headers: getAuthHeaders(),
+    }
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'Failed to reset user MFA.'
     )
   }
 

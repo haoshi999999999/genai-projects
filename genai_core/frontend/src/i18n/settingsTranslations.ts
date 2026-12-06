@@ -26,6 +26,45 @@ export const settingsTranslations = {
     passwordMismatch: 'Passwords do not match.',
     passwordUpdated: 'Password updated successfully.',
     passwordUpdateError: 'Failed to update password.',
+
+    // Multi-Factor Authentication
+    mfaSection: 'Multi-Factor Authentication',
+    mfaDescription:
+      'Add an extra layer of security by requiring an authenticator code when signing in.',
+    mfaEnabled: 'MFA is enabled',
+    mfaDisabled: 'MFA is disabled',
+    mfaEnabledDescription:
+      'Your account is protected with an authenticator app.',
+    mfaDisabledDescription:
+      'Your account currently uses password-only authentication.',
+    enableMFA: 'Enable MFA',
+    disableMFA: 'Disable MFA',
+    enrollingMFA: 'Starting enrollment...',
+    scanQRCode: 'Scan this QR code',
+    scanQRCodeDescription:
+      'Open Microsoft Authenticator or Google Authenticator and scan this QR code.',
+    verificationCode: 'Verification Code',
+    enterVerificationCode:
+      'Enter the 6-digit code from your authenticator app.',
+    confirmMFA: 'Verify and Enable',
+    cancelEnrollment: 'Cancel',
+    disableMFAConfirmation:
+      'Enter your authenticator code to disable MFA.',
+    confirmDisableMFA: 'Confirm and Disable',
+    recoveryCodes: 'Recovery Codes',
+    recoveryCodesDescription:
+      'Recovery codes let you sign in if you cannot access your authenticator app. Each code can only be used once.',
+    generateRecoveryCodes: 'Generate Recovery Codes',
+    regenerateRecoveryCodes: 'Regenerate Recovery Codes',
+    confirmRegenerateRecoveryCodes: 'Regenerating recovery codes will invalidate all previously generated codes. Continue?',
+    saveRecoveryCodes:
+      'Save these codes somewhere safe. They will only be displayed once.',
+    copyRecoveryCodes: 'Copy Recovery Codes',
+    recoveryCodesCopied: 'Recovery codes copied.',
+    mfaUpdated: 'MFA settings updated successfully.',
+    mfaError: 'Unable to update MFA settings.',
+    invalidCode: 'Please enter a valid 6-digit code.',
+
     dangerSection: 'Danger Zone',
     dangerDescription:
       'Deleting your account permanently removes your account and associated data. This action cannot be undone.',
@@ -61,6 +100,42 @@ export const settingsTranslations = {
     passwordMismatch: '两次输入的密码不一致。',
     passwordUpdated: '密码更新成功。',
     passwordUpdateError: '密码更新失败。',
+
+    // Multi-Factor Authentication
+    mfaSection: '多重身份验证',
+    mfaDescription:
+      '通过登录时要求输入身份验证器代码，为账户增加一层安全保护。',
+    mfaEnabled: '多重身份验证已启用',
+    mfaDisabled: '多重身份验证已禁用',
+    mfaEnabledDescription: '您的账户受到身份验证器应用的保护。',
+    mfaDisabledDescription: '您的账户目前仅使用密码进行身份验证。',
+    enableMFA: '启用多重身份验证',
+    disableMFA: '禁用多重身份验证',
+    enrollingMFA: '正在开始设置...',
+    scanQRCode: '扫描此二维码',
+    scanQRCodeDescription:
+      '打开 Microsoft Authenticator 或 Google Authenticator 并扫描此二维码。',
+    verificationCode: '验证码',
+    enterVerificationCode: '请输入身份验证器应用中的六位数代码。',
+    confirmMFA: '验证并启用',
+    cancelEnrollment: '取消',
+    disableMFAConfirmation:
+      '请输入身份验证器代码以禁用多重身份验证。',
+    confirmDisableMFA: '确认并禁用',
+    recoveryCodes: '恢复代码',
+    recoveryCodesDescription:
+      '如果无法访问身份验证器应用，可以使用恢复代码登录。每个代码只能使用一次。',
+    generateRecoveryCodes: '生成恢复代码',
+    regenerateRecoveryCodes: '重新生成恢复代码',
+    confirmRegenerateRecoveryCodes: '重新生成恢复代码将使之前生成的所有恢复代码失效。是否继续？',
+    saveRecoveryCodes:
+      '请将这些代码保存在安全的位置。它们只会显示一次。',
+    copyRecoveryCodes: '复制恢复代码',
+    recoveryCodesCopied: '恢复代码已复制。',
+    mfaUpdated: '多重身份验证设置已成功更新。',
+    mfaError: '无法更新多重身份验证设置。',
+    invalidCode: '请输入有效的六位数代码。',
+
     dangerSection: '危险操作',
     dangerDescription:
       '删除账户将永久删除您的账户及相关数据。此操作无法撤销。',
@@ -95,6 +170,42 @@ export const settingsTranslations = {
     passwordMismatch: '兩次輸入的密碼不一致。',
     passwordUpdated: '密碼更新成功。',
     passwordUpdateError: '密碼更新失敗。',
+
+    // Multi-Factor Authentication
+    mfaSection: '多重身分驗證',
+    mfaDescription:
+      '登入時要求輸入驗證器代碼，為您的帳戶增加一層安全保護。',
+    mfaEnabled: '多重身分驗證已啟用',
+    mfaDisabled: '多重身分驗證已停用',
+    mfaEnabledDescription: '您的帳戶受到驗證器應用程式的保護。',
+    mfaDisabledDescription: '您的帳戶目前僅使用密碼進行驗證。',
+    enableMFA: '啟用多重身分驗證',
+    disableMFA: '停用多重身分驗證',
+    enrollingMFA: '正在開始設定...',
+    scanQRCode: '掃描此 QR Code',
+    scanQRCodeDescription:
+      '開啟 Microsoft Authenticator 或 Google Authenticator 並掃描此 QR Code。',
+    verificationCode: '驗證碼',
+    enterVerificationCode: '請輸入驗證器應用程式中的六位數代碼。',
+    confirmMFA: '驗證並啟用',
+    cancelEnrollment: '取消',
+    disableMFAConfirmation:
+      '請輸入驗證器代碼以停用多重身分驗證。',
+    confirmDisableMFA: '確認並停用',
+    recoveryCodes: '復原代碼',
+    recoveryCodesDescription:
+      '如果無法使用驗證器應用程式，可以使用復原代碼登入。每組代碼只能使用一次。',
+    generateRecoveryCodes: '產生復原代碼',
+    regenerateRecoveryCodes: '重新產生復原代碼',
+    confirmRegenerateRecoveryCodes: '重新產生復原碼將使先前產生的所有復原碼失效。是否繼續？',
+    saveRecoveryCodes:
+      '請將這些代碼保存在安全的位置。它們只會顯示一次。',
+    copyRecoveryCodes: '複製復原代碼',
+    recoveryCodesCopied: '復原代碼已複製。',
+    mfaUpdated: '多重身分驗證設定已成功更新。',
+    mfaError: '無法更新多重身分驗證設定。',
+    invalidCode: '請輸入有效的六位數代碼。',
+
     dangerSection: '危險操作',
     dangerDescription:
       '刪除帳戶將永久刪除您的帳戶及相關資料。此操作無法復原。',
@@ -129,6 +240,45 @@ export const settingsTranslations = {
     passwordMismatch: 'Die Passwörter stimmen nicht überein.',
     passwordUpdated: 'Passwort erfolgreich aktualisiert.',
     passwordUpdateError: 'Passwort konnte nicht aktualisiert werden.',
+
+    // Multi-Factor Authentication
+    mfaSection: 'Mehrstufige Authentifizierung',
+    mfaDescription:
+      'Erhöhen Sie die Sicherheit Ihres Kontos, indem Sie bei der Anmeldung einen Authentifizierungscode verlangen.',
+    mfaEnabled: 'MFA ist aktiviert',
+    mfaDisabled: 'MFA ist deaktiviert',
+    mfaEnabledDescription:
+      'Ihr Konto ist durch eine Authenticator-App geschützt.',
+    mfaDisabledDescription:
+      'Ihr Konto verwendet derzeit ausschließlich ein Passwort zur Anmeldung.',
+    enableMFA: 'MFA aktivieren',
+    disableMFA: 'MFA deaktivieren',
+    enrollingMFA: 'Einrichtung wird gestartet...',
+    scanQRCode: 'Diesen QR-Code scannen',
+    scanQRCodeDescription:
+      'Öffnen Sie Microsoft Authenticator oder Google Authenticator und scannen Sie diesen QR-Code.',
+    verificationCode: 'Bestätigungscode',
+    enterVerificationCode:
+      'Geben Sie den sechsstelligen Code aus Ihrer Authenticator-App ein.',
+    confirmMFA: 'Überprüfen und aktivieren',
+    cancelEnrollment: 'Abbrechen',
+    disableMFAConfirmation:
+      'Geben Sie Ihren Authenticator-Code ein, um MFA zu deaktivieren.',
+    confirmDisableMFA: 'Bestätigen und deaktivieren',
+    recoveryCodes: 'Wiederherstellungscodes',
+    recoveryCodesDescription:
+      'Mit Wiederherstellungscodes können Sie sich anmelden, wenn Sie keinen Zugriff auf Ihre Authenticator-App haben. Jeder Code kann nur einmal verwendet werden.',
+    generateRecoveryCodes: 'Wiederherstellungscodes erstellen',
+    regenerateRecoveryCodes: 'Wiederherstellungscodes neu erstellen',
+    confirmRegenerateRecoveryCodes: 'Beim erneuten Generieren werden alle zuvor generierten Wiederherstellungscodes ungültig. Möchten Sie fortfahren?',
+    saveRecoveryCodes:
+      'Bewahren Sie diese Codes an einem sicheren Ort auf. Sie werden nur einmal angezeigt.',
+    copyRecoveryCodes: 'Wiederherstellungscodes kopieren',
+    recoveryCodesCopied: 'Wiederherstellungscodes kopiert.',
+    mfaUpdated: 'MFA-Einstellungen erfolgreich aktualisiert.',
+    mfaError: 'MFA-Einstellungen konnten nicht aktualisiert werden.',
+    invalidCode: 'Bitte geben Sie einen gültigen sechsstelligen Code ein.',
+
     dangerSection: 'Gefahrenzone',
     dangerDescription:
       'Durch das Löschen Ihres Kontos werden Ihr Konto und die zugehörigen Daten dauerhaft entfernt. Diese Aktion kann nicht rückgängig gemacht werden.',
@@ -164,6 +314,45 @@ export const settingsTranslations = {
     passwordMismatch: 'Les mots de passe ne correspondent pas.',
     passwordUpdated: 'Mot de passe mis à jour avec succès.',
     passwordUpdateError: 'Impossible de mettre à jour le mot de passe.',
+
+    // Multi-Factor Authentication
+    mfaSection: 'Authentification multifacteur',
+    mfaDescription:
+      'Renforcez la sécurité de votre compte en exigeant un code d’authentification lors de la connexion.',
+    mfaEnabled: 'MFA est activée',
+    mfaDisabled: 'MFA est désactivée',
+    mfaEnabledDescription:
+      'Votre compte est protégé par une application d’authentification.',
+    mfaDisabledDescription:
+      'Votre compte utilise actuellement uniquement un mot de passe.',
+    enableMFA: 'Activer la MFA',
+    disableMFA: 'Désactiver la MFA',
+    enrollingMFA: 'Démarrage de la configuration...',
+    scanQRCode: 'Scannez ce code QR',
+    scanQRCodeDescription:
+      'Ouvrez Microsoft Authenticator ou Google Authenticator et scannez ce code QR.',
+    verificationCode: 'Code de vérification',
+    enterVerificationCode:
+      'Saisissez le code à six chiffres de votre application d’authentification.',
+    confirmMFA: 'Vérifier et activer',
+    cancelEnrollment: 'Annuler',
+    disableMFAConfirmation:
+      'Saisissez votre code d’authentification pour désactiver la MFA.',
+    confirmDisableMFA: 'Confirmer et désactiver',
+    recoveryCodes: 'Codes de récupération',
+    recoveryCodesDescription:
+      'Les codes de récupération vous permettent de vous connecter si vous ne pouvez pas accéder à votre application d’authentification. Chaque code ne peut être utilisé qu’une seule fois.',
+    generateRecoveryCodes: 'Générer des codes de récupération',
+    regenerateRecoveryCodes: 'Régénérer les codes de récupération',
+    confirmRegenerateRecoveryCodes: 'La régénération des codes de récupération invalidera tous les codes précédemment générés. Voulez-vous continuer ?',
+    saveRecoveryCodes:
+      'Conservez ces codes dans un endroit sûr. Ils ne seront affichés qu’une seule fois.',
+    copyRecoveryCodes: 'Copier les codes de récupération',
+    recoveryCodesCopied: 'Codes de récupération copiés.',
+    mfaUpdated: 'Paramètres MFA mis à jour avec succès.',
+    mfaError: 'Impossible de mettre à jour les paramètres MFA.',
+    invalidCode: 'Veuillez saisir un code valide à six chiffres.',
+
     dangerSection: 'Zone de danger',
     dangerDescription:
       'La suppression de votre compte effacera définitivement votre compte et les données associées. Cette action est irréversible.',
@@ -199,6 +388,45 @@ export const settingsTranslations = {
     passwordMismatch: 'Пароли не совпадают.',
     passwordUpdated: 'Пароль успешно обновлён.',
     passwordUpdateError: 'Не удалось обновить пароль.',
+
+    // Multi-Factor Authentication
+    mfaSection: 'Многофакторная аутентификация',
+    mfaDescription:
+      'Повышает безопасность аккаунта, требуя код аутентификатора при входе.',
+    mfaEnabled: 'MFA включена',
+    mfaDisabled: 'MFA отключена',
+    mfaEnabledDescription:
+      'Ваш аккаунт защищён приложением-аутентификатором.',
+    mfaDisabledDescription:
+      'В настоящее время для входа в аккаунт используется только пароль.',
+    enableMFA: 'Включить MFA',
+    disableMFA: 'Отключить MFA',
+    enrollingMFA: 'Начало настройки...',
+    scanQRCode: 'Отсканируйте QR-код',
+    scanQRCodeDescription:
+      'Откройте Microsoft Authenticator или Google Authenticator и отсканируйте этот QR-код.',
+    verificationCode: 'Код подтверждения',
+    enterVerificationCode:
+      'Введите шестизначный код из приложения-аутентификатора.',
+    confirmMFA: 'Проверить и включить',
+    cancelEnrollment: 'Отмена',
+    disableMFAConfirmation:
+      'Введите код аутентификатора, чтобы отключить MFA.',
+    confirmDisableMFA: 'Подтвердить и отключить',
+    recoveryCodes: 'Коды восстановления',
+    recoveryCodesDescription:
+      'Коды восстановления позволяют войти в аккаунт, если приложение-аутентификатор недоступно. Каждый код можно использовать только один раз.',
+    generateRecoveryCodes: 'Создать коды восстановления',
+    regenerateRecoveryCodes: 'Создать новые коды восстановления',
+    confirmRegenerateRecoveryCodes: 'При повторной генерации все ранее созданные резервные коды станут недействительными. Продолжить?',
+    saveRecoveryCodes:
+      'Сохраните эти коды в безопасном месте. Они будут показаны только один раз.',
+    copyRecoveryCodes: 'Копировать коды восстановления',
+    recoveryCodesCopied: 'Коды восстановления скопированы.',
+    mfaUpdated: 'Настройки MFA успешно обновлены.',
+    mfaError: 'Не удалось обновить настройки MFA.',
+    invalidCode: 'Введите корректный шестизначный код.',
+
     dangerSection: 'Опасная зона',
     dangerDescription:
       'Удаление аккаунта навсегда удалит вашу учётную запись и связанные с ней данные. Это действие нельзя отменить.',
