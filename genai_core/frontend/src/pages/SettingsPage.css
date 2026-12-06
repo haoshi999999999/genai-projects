@@ -182,3 +182,95 @@
 :root[data-theme='dark'] .settings-danger-section {
   border-color: #991b1b;
 }
+
+/* =========================================
+   Multi-Factor Authentication
+   ========================================= */
+
+.settings-mfa-status {
+  margin-bottom: 20px;
+}
+
+.settings-mfa-status strong {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: #166534;
+}
+
+.settings-mfa-enrollment {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.settings-mfa-enrollment h3 {
+  color: #1f2937;
+  margin-bottom: 10px;
+}
+
+.settings-mfa-qr {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  margin: 10px 0 24px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+}
+
+.settings-mfa-qr svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.settings-mfa-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.settings-secondary-button {
+  padding: 10px 18px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: white;
+  color: #374151;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-secondary-button:hover:not(:disabled) {
+  background: #f1f5f9;
+}
+
+.settings-secondary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Dark theme */
+
+:root[data-theme='dark'] .settings-mfa-status strong {
+  color: #86efac;
+}
+
+:root[data-theme='dark'] .settings-mfa-enrollment {
+  border-color: #374151;
+}
+
+:root[data-theme='dark'] .settings-mfa-enrollment h3 {
+  color: #f9fafb;
+}
+
+:root[data-theme='dark'] .settings-secondary-button {
+  background: #374151;
+  color: #f9fafb;
+  border-color: #4b5563;
+}
+
+:root[data-theme='dark'] .settings-secondary-button:hover:not(:disabled) {
+  background: #4b5563;
+}

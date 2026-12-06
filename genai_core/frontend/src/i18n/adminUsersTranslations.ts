@@ -32,6 +32,13 @@ export const adminUsersTranslations = {
     deleteError: 'Failed to delete user.',
     roleUpdateSuccess: 'Successfully updated {email} to {role}.',
     roleUpdateError: 'Failed to update user role.',
+    resetMFA: 'Reset MFA',
+    mfaResetting: 'Resetting...',
+    mfaResetConfirm:
+      'Are you sure you want to reset MFA for {email}? Their authenticator and recovery codes will become invalid.',
+    mfaResetSuccess: 'Successfully reset MFA for {email}.',
+    mfaResetError: 'Failed to reset user MFA.',
+    mfaResetSelf: 'You cannot reset your own MFA here.',
   },
 
   'zh-CN': {
@@ -64,6 +71,13 @@ export const adminUsersTranslations = {
     deleteError: '删除用户失败。',
     roleUpdateSuccess: '已成功将 {email} 的角色更新为 {role}。',
     roleUpdateError: '更新用户角色失败。',
+    resetMFA: '重置多重身份验证',
+    mfaResetting: '正在重置...',
+    mfaResetConfirm:
+      '确定要重置 {email} 的多重身份验证吗？其身份验证器和恢复代码将失效。',
+    mfaResetSuccess: '已成功重置 {email} 的多重身份验证。',
+    mfaResetError: '重置用户多重身份验证失败。',
+    mfaResetSelf: '您不能在此处重置自己的多重身份验证。',
   },
 
   'zh-TW': {
@@ -96,6 +110,13 @@ export const adminUsersTranslations = {
     deleteError: '刪除使用者失敗。',
     roleUpdateSuccess: '已成功將 {email} 的角色更新為 {role}。',
     roleUpdateError: '更新使用者角色失敗。',
+    resetMFA: '重設多重要素驗證',
+    mfaResetting: '正在重設...',
+    mfaResetConfirm:
+      '確定要重設 {email} 的多重要素驗證嗎？其驗證器和復原代碼將失效。',
+    mfaResetSuccess: '已成功重設 {email} 的多重要素驗證。',
+    mfaResetError: '重設使用者多重要素驗證失敗。',
+    mfaResetSelf: '您不能在此處重設自己的多重要素驗證。',
   },
 
   de: {
@@ -129,6 +150,13 @@ export const adminUsersTranslations = {
     deleteError: 'Benutzer konnte nicht gelöscht werden.',
     roleUpdateSuccess: 'Die Rolle von {email} wurde erfolgreich auf {role} geändert.',
     roleUpdateError: 'Benutzerrolle konnte nicht aktualisiert werden.',
+    resetMFA: 'MFA zurücksetzen',
+    mfaResetting: 'Wird zurückgesetzt...',
+    mfaResetConfirm:
+      'Möchten Sie die MFA für {email} wirklich zurücksetzen? Authenticator und Wiederherstellungscodes werden ungültig.',
+    mfaResetSuccess: 'MFA für {email} wurde erfolgreich zurückgesetzt.',
+    mfaResetError: 'MFA des Benutzers konnte nicht zurückgesetzt werden.',
+    mfaResetSelf: 'Sie können Ihre eigene MFA hier nicht zurücksetzen.',
   },
 
   fr: {
@@ -162,6 +190,13 @@ export const adminUsersTranslations = {
     deleteError: 'Impossible de supprimer l’utilisateur.',
     roleUpdateSuccess: 'Le rôle de {email} a été changé en {role} avec succès.',
     roleUpdateError: 'Impossible de mettre à jour le rôle de l’utilisateur.',
+    resetMFA: 'Réinitialiser la MFA',
+    mfaResetting: 'Réinitialisation...',
+    mfaResetConfirm:
+      'Voulez-vous vraiment réinitialiser la MFA de {email} ? Son application d’authentification et ses codes de récupération seront invalidés.',
+    mfaResetSuccess: 'La MFA de {email} a été réinitialisée avec succès.',
+    mfaResetError: 'Impossible de réinitialiser la MFA de cet utilisateur.',
+    mfaResetSelf: 'Vous ne pouvez pas réinitialiser votre propre MFA ici.',
   },
 
   ru: {
@@ -195,5 +230,12 @@ export const adminUsersTranslations = {
     deleteError: 'Не удалось удалить пользователя.',
     roleUpdateSuccess: 'Роль пользователя {email} успешно изменена на {role}.',
     roleUpdateError: 'Не удалось обновить роль пользователя.',
+    resetMFA: 'Сбросить MFA',
+    mfaResetting: 'Сброс...',
+    mfaResetConfirm:
+      'Вы действительно хотите сбросить MFA для {email}? Приложение-аутентификатор и резервные коды станут недействительными.',
+    mfaResetSuccess: 'MFA для {email} успешно сброшена.',
+    mfaResetError: 'Не удалось сбросить MFA пользователя.',
+    mfaResetSelf: 'Здесь нельзя сбросить собственную MFA.',
   },
 } satisfies Record<Language, Record<string, string>>

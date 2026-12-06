@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 
 import {
   getAllUsers,
+  getMyAccount,
   updateUserRole,
   deleteUser,
+  resetUserMFA,
   type UserResponse,
 } from '../services/api'
 
@@ -17,17 +19,18 @@ import { adminUsersTranslations } from '../i18n/adminUsersTranslations'
 
 function AdminUsersPage() {
   const [users, setUsers] = useState<UserResponse[]>([])
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null)
 
   // Filter values
   const [nameFilter, setNameFilter] = useState('')
   const [emailFilter, setEmailFilter] = useState('')
 
   const [roleFilter, setRoleFilter] = useState<
-  'all' | 'user' | 'admin'
+    'all' | 'user' | 'admin'
   >('all')
 
   const [statusFilter, setStatusFilter] = useState<
-  'all' | 'created' | 'found' | 'updated'
+    'all' | 'created' | 'found' | 'updated'
   >('all')
 
   const [roleChanges, setRoleChanges] = useState<
@@ -36,6 +39,7 @@ function AdminUsersPage() {
 
   const [loading, setLoading] = useState(true)
   const [savingUserId, setSavingUserId] = useState<string | null>(null)
+  const [resettingUserId, setResettingUserId] = useState<string | null>(null)
 
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -43,17 +47,21 @@ function AdminUsersPage() {
   const language = getSavedLanguage()
   const t = adminUsersTranslations[language]
 
-  // Load all users when the page mounts
+  // Load all users and identify the authenticated administrator
   useEffect(() => {
     async function loadUsers() {
       try {
-        const data = await getAllUsers()
+        const [usersData, currentUser] = await Promise.all([
+          getAllUsers(),
+          getMyAccount(),
+        ])
 
-        setUsers(data)
+        setUsers(usersData)
+        setCurrentUserId(currentUser.user_id)
 
         const initialRoles: Record<string, 'user' | 'admin'> = {}
 
-        data.forEach((user) => {
+        usersData.forEach((user) => {
           initialRoles[user.user_id] = user.role
         })
 
@@ -105,7 +113,6 @@ function AdminUsersPage() {
         newRole
       )
 
-      // Update the user in the existing table
       setUsers((previous) =>
         previous.map((item) =>
           item.user_id === updatedUser.user_id
@@ -121,9 +128,12 @@ function AdminUsersPage() {
 
       setSuccess(
         t.roleUpdateSuccess
-            .replace('{email}', updatedUser.email)
-            .replace('{role}', updatedUser.role === 'admin' ? t.admin : t.user)
-        )
+          .replace('{email}', updatedUser.email)
+          .replace(
+            '{role}',
+            updatedUser.role === 'admin' ? t.admin : t.user
+          )
+      )
 
     } catch (err) {
       setError(
@@ -137,79 +147,118 @@ function AdminUsersPage() {
   }
 
   // Delete a user account
-const handleDeleteUser = async (user: UserResponse) => {
-  const confirmed = window.confirm(
-    t.deleteConfirm.replace('{email}', user.email)
+  const handleDeleteUser = async (user: UserResponse) => {
+    const confirmed = window.confirm(
+      t.deleteConfirm.replace('{email}', user.email)
     )
 
-  if (!confirmed) {
-    return
+    if (!confirmed) {
+      return
+    }
+
+    try {
+      setError(null)
+      setSuccess(null)
+
+      await deleteUser(user.user_id)
+
+      setUsers((previous) =>
+        previous.filter((item) => item.user_id !== user.user_id)
+      )
+
+      setRoleChanges((previous) => {
+        const updated = { ...previous }
+        delete updated[user.user_id]
+        return updated
+      })
+
+      setSuccess(
+        t.deleteSuccess.replace('{email}', user.email)
+      )
+
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : t.deleteError
+      )
+    }
   }
 
-  try {
-    setError(null)
-    setSuccess(null)
+  // Reset another user's MFA
+  const handleResetMFA = async (user: UserResponse) => {
+    if (user.user_id === currentUserId) {
+      return
+    }
 
-    await deleteUser(user.user_id)
-
-    // Remove the deleted user from the table
-    setUsers((previous) =>
-      previous.filter((item) => item.user_id !== user.user_id)
+    const confirmed = window.confirm(
+      t.mfaResetConfirm.replace('{email}', user.email)
     )
 
-    // Remove the user's pending role selection
-    setRoleChanges((previous) => {
-      const updated = { ...previous }
-      delete updated[user.user_id]
-      return updated
-    })
+    if (!confirmed) {
+      return
+    }
 
-    setSuccess(
-    t.deleteSuccess.replace('{email}', user.email)
-    )
+    try {
+      setResettingUserId(user.user_id)
+      setError(null)
+      setSuccess(null)
 
-  } catch (err) {
-    setError(
-      err instanceof Error
-        ? err.message
-        : t.deleteError
-    )
+      await resetUserMFA(user.user_id)
+
+      // Reload the user list after the reset
+      const refreshedUsers = await getAllUsers()
+
+      setUsers(refreshedUsers)
+
+      setSuccess(
+        t.mfaResetSuccess.replace('{email}', user.email)
+      )
+
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : t.mfaResetError
+      )
+    } finally {
+      setResettingUserId(null)
+    }
   }
-}
 
-// Apply filters to the user list
-const filteredUsers = users.filter((user) => {
-  const fullName = [
-    user.first_name,
-    user.last_name,
-  ]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase()
+  // Apply filters to the user list
+  const filteredUsers = users.filter((user) => {
+    const fullName = [
+      user.first_name,
+      user.last_name,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase()
 
-  const matchesName = fullName.includes(
-    nameFilter.toLowerCase()
-  )
+    const matchesName = fullName.includes(
+      nameFilter.toLowerCase()
+    )
 
-  const matchesEmail = user.email
-    .toLowerCase()
-    .includes(emailFilter.toLowerCase())
+    const matchesEmail = user.email
+      .toLowerCase()
+      .includes(emailFilter.toLowerCase())
 
-  const matchesRole =
-    roleFilter === 'all' || user.role === roleFilter
+    const matchesRole =
+      roleFilter === 'all' || user.role === roleFilter
 
-  const matchesStatus =
-    statusFilter === 'all' || user.status === statusFilter
+    const matchesStatus =
+      statusFilter === 'all' || user.status === statusFilter
+
+    return (
+      matchesName &&
+      matchesEmail &&
+      matchesRole &&
+      matchesStatus
+    )
+  })
 
   return (
-    matchesName &&
-    matchesEmail &&
-    matchesRole &&
-    matchesStatus
-  )
-})
-
-   return (
     <>
       <PageNavigation />
 
@@ -321,6 +370,10 @@ const filteredUsers = users.filter((user) => {
                   const roleChanged = selectedRole !== user.role
 
                   const isSaving = savingUserId === user.user_id
+                  const isResetting = resettingUserId === user.user_id
+
+                  const isCurrentUser =
+                    user.user_id === currentUserId
 
                   return (
                     <tr key={user.user_id}>
@@ -341,7 +394,7 @@ const filteredUsers = users.filter((user) => {
                               event.target.value as 'user' | 'admin'
                             )
                           }
-                          disabled={isSaving}
+                          disabled={isSaving || isResetting}
                         >
                           <option value="user">{t.user}</option>
                           <option value="admin">{t.admin}</option>
@@ -360,15 +413,34 @@ const filteredUsers = users.filter((user) => {
                         <button
                           type="button"
                           onClick={() => void handleSaveRole(user)}
-                          disabled={!roleChanged || isSaving}
+                          disabled={!roleChanged || isSaving || isResetting}
                         >
                           {isSaving ? t.saving : t.save}
                         </button>
 
                         <button
                           type="button"
+                          onClick={() => void handleResetMFA(user)}
+                          disabled={
+                            isCurrentUser ||
+                            isResetting ||
+                            isSaving
+                          }
+                          title={
+                            isCurrentUser
+                              ? t.mfaResetSelf
+                              : undefined
+                          }
+                        >
+                          {isResetting
+                            ? t.mfaResetting
+                            : t.resetMFA}
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={() => void handleDeleteUser(user)}
-                          disabled={isSaving}
+                          disabled={isSaving || isResetting}
                         >
                           {t.delete}
                         </button>
@@ -412,4 +484,5 @@ const filteredUsers = users.filter((user) => {
     </>
   )
 }
+
 export default AdminUsersPage
