@@ -4,6 +4,8 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import {
   loginUser,
   loginMFA,
+  isSSOEnabled,
+  startSSOLogin,
 } from '../services/api'
 
 import './LoginPage.css'
@@ -208,15 +210,38 @@ function LoginPage() {
     localStorage.setItem('language', language)
   }, [language])
 
-  // Read and preserve registration success message
+  // Read messages and MFA state passed from other authentication flows.
   useEffect(() => {
-    const message = (
-      location.state as { registrationSuccess?: string } | null
-    )?.registrationSuccess
+    const state = location.state as {
+      registrationSuccess?: string
+      ssoChallengeToken?: string
+      ssoError?: string
+    } | null
 
-    if (message) {
-      setRegistrationSuccess(message)
+    if (!state) {
+      return
+    }
 
+    if (state.registrationSuccess) {
+      setRegistrationSuccess(state.registrationSuccess)
+    }
+
+    if (state.ssoChallengeToken) {
+      setChallengeToken(state.ssoChallengeToken)
+      setVerificationCode('')
+      setPassword('')
+      sessionStorage.removeItem('access_token')
+    }
+
+    if (state.ssoError) {
+      setErrorMessage(state.ssoError)
+    }
+
+    if (
+      state.registrationSuccess ||
+      state.ssoChallengeToken ||
+      state.ssoError
+    ) {
       navigate('/', {
         replace: true,
         state: null,
@@ -428,6 +453,23 @@ function LoginPage() {
               </button>
 
             </form>
+
+            {isSSOEnabled && (
+              <>
+                <div className="sso-divider">
+                  <span>OR</span>
+                </div>
+
+                <button
+                  type="button"
+                  className="sso-button"
+                  onClick={startSSOLogin}
+                  disabled={isLoading}
+                >
+                  Continue with SSO
+                </button>
+              </>
+            )}
 
             <button
               type="button"

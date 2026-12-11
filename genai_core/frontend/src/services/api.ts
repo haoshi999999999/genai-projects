@@ -58,6 +58,16 @@ export interface MFAAccessTokenResponse {
   token_type: string
 }
 
+// SSO one-time exchange response. The backend issues the
+// GenAI Core token, never the Keycloak token.
+export interface SSOExchangeResponse {
+  status: 'authenticated' | 'mfa_required'
+  mfa_required: boolean
+  token_type: 'bearer'
+  access_token?: string | null
+  challenge_token?: string | null
+}
+
 // Register request structure
 export interface RegisterRequest {
   email: string
@@ -112,6 +122,8 @@ export interface UserResponse {
   last_name: string | null
   role: 'user' | 'admin'
   status: string
+  is_active: boolean
+  mfa_enabled: boolean
 }
 
 export interface UpdateUserRequest {
@@ -293,6 +305,42 @@ export async function loginMFA(
 
     throw new Error(
       errorData?.detail || 'MFA verification failed. Please try again.'
+    )
+  }
+
+  return await response.json()
+}
+
+// ==================================================
+// Single Sign-On API
+// ==================================================
+
+export const isSSOEnabled =
+  import.meta.env.VITE_SSO_ENABLED === 'true'
+
+// Start SSO using a browser navigation. This is a redirect,
+// not an AJAX request, because the browser must visit Keycloak.
+export function startSSOLogin(): void {
+  window.location.assign(`${API_BASE_URL}/auth/sso/login`)
+}
+
+// Exchange the backend's short-lived, one-time code for a
+// GenAI Core access token or an MFA challenge.
+export async function exchangeSSOCode(
+  code: string
+): Promise<SSOExchangeResponse> {
+  const response = await fetch(`${API_BASE_URL}/auth/sso/exchange`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ code }),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+    throw new Error(
+      errorData?.detail || 'SSO authentication failed. Please try again.'
     )
   }
 
@@ -706,6 +754,35 @@ export async function updateUserRole(
 
     throw new Error(
       errorData?.detail || 'Failed to update user role.'
+    )
+  }
+
+  return await response.json()
+}
+
+// Update another user's account status (administrator only)
+export async function updateUserStatus(
+  userId: string,
+  isActive: boolean
+): Promise<UserResponse> {
+
+  const response = await fetch(
+    `${API_BASE_URL}/users/${userId}/status`,
+    {
+      method: 'PATCH',
+      headers: {
+        ...getAuthHeaders(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ is_active: isActive }),
+    }
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'Failed to update user account status.'
     )
   }
 

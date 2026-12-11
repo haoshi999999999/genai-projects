@@ -28,11 +28,16 @@ class UserService(IUserService):
         self.repository = UserRepository(db)
         self.document_manager = document_manager
 
-    def _build_user_response(
+    async def _build_user_response(
         self,
         user,
         response_status: str
     ) -> UserResponse:
+
+        # Retrieve the user's MFA enrollment status.
+        mfa_enabled = await self.repository.get_mfa_enabled(
+            user.user_id
+        )
 
         return UserResponse(
             user_id=user.user_id,
@@ -40,6 +45,8 @@ class UserService(IUserService):
             first_name=user.first_name,
             last_name=user.last_name,
             role=user.role.name,
+            is_active=user.is_active,
+            mfa_enabled=mfa_enabled,
             status=response_status
         )
 
@@ -96,7 +103,7 @@ class UserService(IUserService):
         # Reload the user to retrieve the eagerly loaded role relationship.
         user = await self.repository.get_by_email(email)
 
-        return self._build_user_response(
+        return await self._build_user_response(
             user,
             "created"
         )
@@ -116,7 +123,7 @@ class UserService(IUserService):
                 detail="User not found."
             )
 
-        return self._build_user_response(
+        return await self._build_user_response(
             user,
             "found"
         )
@@ -125,13 +132,17 @@ class UserService(IUserService):
 
         users = await self.repository.list_all()
 
-        return [
-            self._build_user_response(
+        responses = []
+
+        for user in users:
+            response = await self._build_user_response(
                 user,
                 "found"
             )
-            for user in users
-        ]
+
+            responses.append(response)
+
+        return responses
 
     async def update_user_role(
         self,
@@ -163,11 +174,11 @@ class UserService(IUserService):
             user.user_id == current_admin_id
             and user.role.name == "admin"
             and new_role == "user"
-           ):
+        ):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Administrators cannot demote their own accounts."
-        )
+            )
 
         # 3. Retrieve the requested role.
         role = await self.repository.get_role_by_name(new_role)
@@ -180,12 +191,12 @@ class UserService(IUserService):
 
         # 4. Avoid unnecessary database updates.
         if user.role.name == new_role:
-            return self._build_user_response(
+            return await self._build_user_response(
                 user,
                 "unchanged"
             )
 
-        # 5. Prevent demoting the last administrator.
+        # 5. Prevent demoting the last active administrator.
         if user.role.name == "admin" and new_role == "user":
 
             admin_count = await self.repository.count_admins()
@@ -193,7 +204,7 @@ class UserService(IUserService):
             if admin_count <= 1:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Cannot demote the last administrator."
+                    detail="Cannot demote the last active administrator."
                 )
 
         # 6. Update the user's role.
@@ -204,7 +215,61 @@ class UserService(IUserService):
         # 7. Reload the user with the role relationship.
         user = await self.repository.get_by_id(user_id)
 
-        return self._build_user_response(
+        return await self._build_user_response(
+            user,
+            "updated"
+        )
+
+    async def update_user_status(
+        self,
+        user_id: UUID,
+        is_active: bool,
+        current_admin_id: UUID
+    ) -> UserResponse:
+
+        # 1. Prevent administrators from disabling themselves.
+        if user_id == current_admin_id and not is_active:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Administrators cannot disable their own accounts."
+            )
+
+        # 2. Retrieve the target account.
+        user = await self.repository.get_by_id(user_id)
+
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found."
+            )
+
+        # 3. Avoid unnecessary database updates.
+        if user.is_active == is_active:
+            return await self._build_user_response(
+                user,
+                "unchanged"
+            )
+
+        # 4. Protect the last active administrator.
+        if user.role.name == "admin" and not is_active:
+
+            admin_count = await self.repository.count_admins()
+
+            if admin_count <= 1:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Cannot disable the last active administrator."
+                )
+
+        # 5. Update the account status.
+        user.is_active = is_active
+
+        await self.repository.update(user)
+
+        # 6. Reload the user.
+        user = await self.repository.get_by_id(user_id)
+
+        return await self._build_user_response(
             user,
             "updated"
         )
@@ -290,7 +355,7 @@ class UserService(IUserService):
         # Reload to ensure the role relationship is available.
         user = await self.repository.get_by_email(email)
 
-        return self._build_user_response(
+        return await self._build_user_response(
             user,
             "updated"
         )

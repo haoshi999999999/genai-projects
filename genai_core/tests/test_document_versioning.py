@@ -1027,7 +1027,8 @@ def test_search_returns_shared_and_private_documents(
     results = document_store.search(
         query="annual employee training policy",
         user_id="bob@test.com",
-        k=20
+        k=20,
+        include_shared=True
     )
 
     # 4. Verify both documents are searchable

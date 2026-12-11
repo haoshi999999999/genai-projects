@@ -9,6 +9,7 @@ from sqlalchemy import (
     Integer,
     BigInteger,
     Boolean,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import declarative_base, relationship
@@ -32,10 +33,17 @@ class User(Base):
 
     user_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email = Column(String, nullable=False, unique=True)
-    password_hash = Column(String, nullable=False)
+    password_hash = Column(String, nullable=True)
 
     first_name = Column(String(100), nullable=True)
     last_name = Column(String(100), nullable=True)
+
+    is_active = Column(
+        Boolean,
+        nullable=False,
+        default=True,
+        server_default="true",
+    )
 
     role_id = Column(
         Integer,
@@ -62,6 +70,12 @@ class User(Base):
     "UserMFARecoveryCode",
     back_populates="user",
     cascade="all, delete-orphan",
+    )
+
+    external_identities = relationship(
+        "ExternalIdentity",
+        back_populates="user",
+        cascade="all, delete-orphan",
     )
 
 
@@ -136,6 +150,7 @@ class UserMFARecoveryCode(Base):
         UUID(as_uuid=True),
         ForeignKey("users.user_id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
     )
 
     code_hash = Column(
@@ -157,6 +172,128 @@ class UserMFARecoveryCode(Base):
     user = relationship(
         "User",
         back_populates="mfa_recovery_codes",
+    )
+
+class ExternalIdentity(Base):
+    __tablename__ = "external_identities"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "issuer",
+            "subject",
+            name="uq_external_identities_issuer_subject",
+        ),
+    )
+
+    identity_id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    user_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("users.user_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    # Exact OIDC issuer identifier (iss claim).
+    issuer = Column(
+        String(500),
+        nullable=False,
+    )
+
+    # Stable external identity identifier (sub claim).
+    subject = Column(
+        String(255),
+        nullable=False,
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    user = relationship(
+        "User",
+        back_populates="external_identities",
+    )
+
+class SSOTransaction(Base):
+    __tablename__ = "sso_transactions"
+
+    __table_args__ = (
+        UniqueConstraint(
+            "state_hash",
+            name="uq_sso_transactions_state_hash",
+        ),
+    )
+
+    transaction_id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    # Identifies the configured OIDC provider.
+    provider_name = Column(
+        String(100),
+        nullable=False,
+    )
+
+    # Exact issuer associated with this authorization attempt.
+    issuer = Column(
+        String(500),
+        nullable=False,
+    )
+
+    # SHA-256 hash of the original OAuth state.
+    state_hash = Column(
+        String(64),
+        nullable=False,
+    )
+
+    # Original OIDC nonce, required for ID-token validation.
+    nonce = Column(
+        String(255),
+        nullable=False,
+    )
+
+    # Encrypted PKCE verifier, needed during code exchange.
+    code_verifier_encrypted = Column(
+        Text,
+        nullable=False,
+    )
+
+    # Hash of the browser-binding cookie.
+    browser_binding_hash = Column(
+        String(64),
+        nullable=False,
+    )
+
+    # Exact redirect URI used in the authorization request.
+    redirect_uri = Column(
+        String(1000),
+        nullable=False,
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    expires_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+
+    consumed_at = Column(
+        DateTime(timezone=True),
+        nullable=True,
     )
 
 
@@ -213,3 +350,52 @@ class Message(Base):
     )
 
     session = relationship("Session", back_populates="messages")
+class SSOExchangeCode(Base):
+    """
+    Short-lived, single-use code exchanged for a GenAI Core session.
+
+    The raw exchange code is never stored in the database.
+    Only its SHA-256 hash is persisted.
+    """
+    __tablename__ = "sso_exchange_codes"
+    __table_args__ = (
+        UniqueConstraint(
+            "code_hash",
+            name="uq_sso_exchange_codes_code_hash",
+        ),
+    )
+
+    exchange_id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    user_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("users.user_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    code_hash = Column(
+        String(64),
+        nullable=False,
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+    expires_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+
+    consumed_at = Column(
+        DateTime(timezone=True),
+        nullable=True,
+    )

@@ -132,3 +132,5 @@ zstandard==0.25.0
 alembic==1.20.1
 cryptography==51.0.0
 PyOTP==2.12.4
+Authlib==1.9.11
+joserfc==1.8.0
