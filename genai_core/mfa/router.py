@@ -12,6 +12,8 @@ from mfa.service import (
     disable_mfa,
     generate_recovery_codes,
     admin_reset_mfa,
+    MFAConfigurationNotFoundError,
+    MFANotEnabledError,
 )
 
 from mfa.schemas import (
@@ -47,13 +49,11 @@ def create_mfa_router(
         db: AsyncSession = Depends(get_db_dependency),
     ):
         try:
-            result = await start_mfa_enrollment(
+            return await start_mfa_enrollment(
                 db=db,
                 user_id=current_user.user_id,
                 user_email=current_user.email,
             )
-
-            return result
 
         except ValueError as exc:
             raise HTTPException(
@@ -74,13 +74,11 @@ def create_mfa_router(
         db: AsyncSession = Depends(get_db_dependency),
     ):
         try:
-            result = await confirm_mfa_enrollment(
+            return await confirm_mfa_enrollment(
                 db=db,
                 user_id=current_user.user_id,
                 code=request.code,
             )
-
-            return result
 
         except ValueError as exc:
             raise HTTPException(
@@ -99,12 +97,10 @@ def create_mfa_router(
         current_user: User = Depends(get_current_user_dependency),
         db: AsyncSession = Depends(get_db_dependency),
     ):
-        result = await get_mfa_status(
+        return await get_mfa_status(
             db=db,
             user_id=current_user.user_id,
         )
-
-        return result
 
     # ---------------------------------------------------------
     # Disable MFA
@@ -119,13 +115,11 @@ def create_mfa_router(
         db: AsyncSession = Depends(get_db_dependency),
     ):
         try:
-            result = await disable_mfa(
+            return await disable_mfa(
                 db=db,
                 user_id=current_user.user_id,
                 code=request.code,
             )
-
-            return result
 
         except ValueError as exc:
             raise HTTPException(
@@ -174,25 +168,37 @@ def create_mfa_router(
         admin_user: User = Depends(require_admin_dependency),
         db: AsyncSession = Depends(get_db_dependency),
     ):
-        # Prevent administrators from using this endpoint
-        # to reset their own MFA.
+        # Prevent administrators from resetting their own MFA.
         if admin_user.user_id == user_id:
             raise HTTPException(
                 status_code=400,
-                detail="Administrators cannot reset their own MFA through this endpoint.",
+                detail=(
+                    "Administrators cannot reset their own MFA "
+                    "through this endpoint."
+                ),
             )
 
         try:
-            result = await admin_reset_mfa(
+            return await admin_reset_mfa(
                 db=db,
                 user_id=user_id,
             )
 
-            return result
+        except MFAConfigurationNotFoundError as exc:
+            raise HTTPException(
+                status_code=404,
+                detail=str(exc),
+            )
+
+        except MFANotEnabledError as exc:
+            raise HTTPException(
+                status_code=409,
+                detail=str(exc),
+            )
 
         except ValueError as exc:
             raise HTTPException(
-                status_code=404,
+                status_code=400,
                 detail=str(exc),
             )
 

@@ -16,6 +16,8 @@ class UserResponse(BaseModel):
     first_name: str | None = None
     last_name: str | None = None
     role: str
+    is_active: bool
+    mfa_enabled: bool = False
     status: str
 
 
@@ -34,3 +36,7 @@ class DeleteUserResponse(BaseModel):
 
 class UpdateUserRoleRequest(BaseModel):
     role: str
+
+
+class UpdateUserStatusRequest(BaseModel):
+    is_active: bool

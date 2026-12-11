@@ -320,3 +320,55 @@
   background: #14532d;
   color: #bbf7d0;
 }
+
+/* =========================================
+   Single Sign-On Login
+   ========================================= */
+
+.sso-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.sso-divider::before,
+.sso-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #d1d5db;
+}
+
+.sso-button {
+  width: 100%;
+  padding: 12px;
+  background: white;
+  color: #1f2937;
+  border: 1px solid #9ca3af;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background 0.2s ease;
+}
+
+.sso-button:hover {
+  background: #f3f4f6;
+}
+
+.sso-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.login-container.dark .sso-button {
+  background: #374151;
+  color: #f9fafb;
+  border-color: #6b7280;
+}
+
+.login-container.dark .sso-button:hover {
+  background: #4b5563;
+}

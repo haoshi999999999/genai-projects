@@ -14,6 +14,12 @@ from pwdlib import PasswordHash
 from db.models import UserMFA, UserMFARecoveryCode
 from security.encryption import encrypt_secret, decrypt_secret
 
+class MFAConfigurationNotFoundError(ValueError):
+    """Raised when the user's MFA configuration does not exist."""
+
+
+class MFANotEnabledError(ValueError):
+    """Raised when MFA is configured but not enabled."""
 
 ISSUER_NAME = "GenAI Core"
 
@@ -426,8 +432,13 @@ async def admin_reset_mfa(
         mfa_record = result.scalar_one_or_none()
 
         if not mfa_record:
-            raise ValueError(
+            raise MFAConfigurationNotFoundError(
                 "MFA configuration was not found for this user."
+            )
+
+        if not mfa_record.mfa_enabled:
+            raise MFANotEnabledError(
+                "MFA is not enabled for this user. No reset is necessary."
             )
 
         # Clear active MFA configuration.
@@ -454,6 +465,10 @@ async def admin_reset_mfa(
             "status": "reset",
             "message": "User MFA configuration reset successfully."
         }
+
+    except (MFAConfigurationNotFoundError, MFANotEnabledError):
+        await db.rollback()
+        raise
 
     except Exception:
         await db.rollback()

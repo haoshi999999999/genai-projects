@@ -8,6 +8,7 @@ import {
 import type { ReactNode } from 'react'
 
 import LoginPage from './pages/LoginPage'
+import SSOCallbackPage from './pages/SSOCallbackPage'
 import RegisterPage from './pages/RegisterPage'
 import ChatPage from './pages/ChatPage'
 import DocumentsPage from './pages/DocumentsPage'
@@ -78,6 +79,9 @@ function App() {
 
         {/* Public Login Page */}
         <Route path="/" element={<LoginPage />} />
+
+        {/* Public SSO callback */}
+        <Route path="/sso/callback" element={<SSOCallbackPage />} />
 
         {/* Public Registration Page */}
         <Route path="/register" element={<RegisterPage />} />

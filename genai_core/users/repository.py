@@ -2,7 +2,7 @@ from sqlalchemy import select, delete, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from db.models import User, Role, Session, Message
+from db.models import User, Role, Session, Message, UserMFA
 
 
 class UserRepository:
@@ -44,11 +44,14 @@ class UserRepository:
 
         return result.scalar_one_or_none()
 
-    async def count_admins(self):
+    async def count_admins(self) -> int:
         result = await self.db.execute(
             select(func.count(User.user_id))
             .join(Role, User.role_id == Role.role_id)
-            .where(Role.name == "admin")
+            .where(
+                Role.name == "admin",
+                User.is_active.is_(True),
+            )
         )
 
         return result.scalar_one()
@@ -114,3 +117,11 @@ class UserRepository:
             await self.db.rollback()
 
             raise
+
+    async def get_mfa_enabled(self, user_id) -> bool:
+        result = await self.db.execute(
+            select(UserMFA.mfa_enabled)
+            .where(UserMFA.user_id == user_id)
+        )
+
+        return result.scalar_one_or_none() is True

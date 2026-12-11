@@ -11,6 +11,7 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from mfa.router import create_mfa_router
+from sso.router import create_sso_router
 
 import jwt
 import secrets
@@ -442,6 +443,13 @@ async def get_current_user(
             detail="User not found"
         )
 
+    # Reject authentication for disabled accounts.
+    if not user.is_active:
+        raise HTTPException(
+            status_code=403,
+            detail="Account is disabled."
+        )
+
     return user
 
 
@@ -472,6 +480,14 @@ app.include_router(
         get_current_user_dependency=get_current_user,
         require_admin_dependency=require_admin,
         get_db_dependency=get_db,
+    )
+)
+
+app.include_router(
+    create_sso_router(
+        get_db_dependency=get_db,
+        access_token_factory=create_access_token,
+        mfa_challenge_token_factory=create_mfa_challenge_token,
     )
 )
 
@@ -748,11 +764,14 @@ async def login(
     # 1. Verify email and password
     # --------------------------------------------------
 
-    if not user or not verify_password(
-        req.password,
-        user.password_hash
+    if (
+        not user
+        or not user.password_hash
+        or not verify_password(
+            req.password,
+            user.password_hash
+        )
     ):
-
         raise HTTPException(
             status_code=401,
             detail="Invalid credentials"

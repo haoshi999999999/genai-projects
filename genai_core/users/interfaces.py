@@ -41,6 +41,15 @@ class IUserService(ABC):
         pass
 
     @abstractmethod
+    async def update_user_status(
+        self,
+        user_id: UUID,
+        is_active: bool,
+        current_admin_id: UUID
+    ) -> UserResponse:
+        pass
+
+    @abstractmethod
     async def update_user(
         self,
         email: str,

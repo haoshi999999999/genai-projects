@@ -6,6 +6,7 @@ import {
   updateUserRole,
   deleteUser,
   resetUserMFA,
+  updateUserStatus,
   type UserResponse,
 } from '../services/api'
 
@@ -33,6 +34,11 @@ function AdminUsersPage() {
     'all' | 'created' | 'found' | 'updated'
   >('all')
 
+  // Filter by application account status
+  const [accountStatusFilter, setAccountStatusFilter] = useState<
+    'all' | 'active' | 'disabled'
+  >('all')
+
   const [roleChanges, setRoleChanges] = useState<
     Record<string, 'user' | 'admin'>
   >({})
@@ -40,6 +46,7 @@ function AdminUsersPage() {
   const [loading, setLoading] = useState(true)
   const [savingUserId, setSavingUserId] = useState<string | null>(null)
   const [resettingUserId, setResettingUserId] = useState<string | null>(null)
+  const [updatingStatusUserId, setUpdatingStatusUserId] = useState<string | null>(null)
 
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -146,6 +153,61 @@ function AdminUsersPage() {
     }
   }
 
+  // Enable or disable a user's application account
+  const handleUpdateAccountStatus = async (user: UserResponse) => {
+    if (user.user_id === currentUserId) {
+      return
+    }
+
+    const newIsActive = !user.is_active
+
+    if (!newIsActive) {
+      const confirmed = window.confirm(
+        t.disableConfirm.replace('{email}', user.email)
+      )
+
+      if (!confirmed) {
+        return
+      }
+    }
+
+    try {
+      setUpdatingStatusUserId(user.user_id)
+      setError(null)
+      setSuccess(null)
+
+      const updatedUser = await updateUserStatus(
+        user.user_id,
+        newIsActive
+      )
+
+      setUsers((previous) =>
+        previous.map((item) =>
+          item.user_id === updatedUser.user_id
+            ? updatedUser
+            : item
+        )
+      )
+
+      setSuccess(
+        t.accountStatusUpdateSuccess
+          .replace('{email}', updatedUser.email)
+          .replace(
+            '{status}',
+            updatedUser.is_active ? t.active : t.disabled
+          )
+      )
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : t.accountStatusUpdateError
+      )
+    } finally {
+      setUpdatingStatusUserId(null)
+    }
+  }
+
   // Delete a user account
   const handleDeleteUser = async (user: UserResponse) => {
     const confirmed = window.confirm(
@@ -187,6 +249,12 @@ function AdminUsersPage() {
 
   // Reset another user's MFA
   const handleResetMFA = async (user: UserResponse) => {
+    // Do not reset MFA if the user has not enabled it.
+    if (!user.mfa_enabled) {
+      return
+    }
+
+    // Prevent administrators from resetting their own MFA.
     if (user.user_id === currentUserId) {
       return
     }
@@ -204,16 +272,31 @@ function AdminUsersPage() {
       setError(null)
       setSuccess(null)
 
+      // Perform MFA reset
       await resetUserMFA(user.user_id)
 
-      // Reload the user list after the reset
-      const refreshedUsers = await getAllUsers()
-
-      setUsers(refreshedUsers)
+      // Immediately update the local user state
+      setUsers((previous) =>
+        previous.map((item) =>
+          item.user_id === user.user_id
+            ? { ...item, mfa_enabled: false }
+            : item
+        )
+      )
 
       setSuccess(
         t.mfaResetSuccess.replace('{email}', user.email)
       )
+
+      // Refresh the user list separately
+      try {
+        const refreshedUsers = await getAllUsers()
+        setUsers(refreshedUsers)
+      } catch {
+        console.warn(
+          'MFA reset succeeded, but refreshing the user list failed.'
+        )
+      }
 
     } catch (err) {
       setError(
@@ -247,14 +330,22 @@ function AdminUsersPage() {
     const matchesRole =
       roleFilter === 'all' || user.role === roleFilter
 
+    // Provisioning status: created, found, or updated.
     const matchesStatus =
       statusFilter === 'all' || user.status === statusFilter
+
+    // Application account status: active or disabled.
+    const matchesAccountStatus =
+      accountStatusFilter === 'all' ||
+      (accountStatusFilter === 'active' && user.is_active) ||
+      (accountStatusFilter === 'disabled' && !user.is_active)
 
     return (
       matchesName &&
       matchesEmail &&
       matchesRole &&
-      matchesStatus
+      matchesStatus &&
+      matchesAccountStatus
     )
   })
 
@@ -293,6 +384,7 @@ function AdminUsersPage() {
                   <th>{t.email}</th>
                   <th>{t.role}</th>
                   <th>{t.status}</th>
+                  <th>{t.accountStatus}</th>
                   <th>{t.actions}</th>
                 </tr>
 
@@ -359,6 +451,25 @@ function AdminUsersPage() {
                     </select>
                   </th>
 
+                  <th>
+                    <select
+                      value={accountStatusFilter}
+                      onChange={(event) =>
+                        setAccountStatusFilter(
+                          event.target.value as
+                            | 'all'
+                            | 'active'
+                            | 'disabled'
+                        )
+                      }
+                      aria-label={t.accountStatus}
+                    >
+                      <option value="all">{t.allAccountStatuses}</option>
+                      <option value="active">{t.active}</option>
+                      <option value="disabled">{t.disabled}</option>
+                    </select>
+                  </th>
+
                   <th></th>
                 </tr>
               </thead>
@@ -371,6 +482,8 @@ function AdminUsersPage() {
 
                   const isSaving = savingUserId === user.user_id
                   const isResetting = resettingUserId === user.user_id
+                  const isUpdatingStatus =
+                    updatingStatusUserId === user.user_id
 
                   const isCurrentUser =
                     user.user_id === currentUserId
@@ -394,7 +507,9 @@ function AdminUsersPage() {
                               event.target.value as 'user' | 'admin'
                             )
                           }
-                          disabled={isSaving || isResetting}
+                          disabled={
+                            isSaving || isResetting || isUpdatingStatus
+                          }
                         >
                           <option value="user">{t.user}</option>
                           <option value="admin">{t.admin}</option>
@@ -410,40 +525,88 @@ function AdminUsersPage() {
                       </td>
 
                       <td>
-                        <button
-                          type="button"
-                          onClick={() => void handleSaveRole(user)}
-                          disabled={!roleChanged || isSaving || isResetting}
-                        >
-                          {isSaving ? t.saving : t.save}
-                        </button>
+                        {user.is_active ? t.active : t.disabled}
+                      </td>
 
-                        <button
-                          type="button"
-                          onClick={() => void handleResetMFA(user)}
-                          disabled={
-                            isCurrentUser ||
-                            isResetting ||
-                            isSaving
-                          }
-                          title={
-                            isCurrentUser
-                              ? t.mfaResetSelf
-                              : undefined
-                          }
-                        >
-                          {isResetting
-                            ? t.mfaResetting
-                            : t.resetMFA}
-                        </button>
+                      <td>
+                        <div className="admin-user-actions">
 
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteUser(user)}
-                          disabled={isSaving || isResetting}
-                        >
-                          {t.delete}
-                        </button>
+                          {/* Enable / Disable account */}
+                          <button
+                            type="button"
+                            onClick={() => void handleUpdateAccountStatus(user)}
+                            disabled={
+                              isCurrentUser ||
+                              isUpdatingStatus ||
+                              isSaving ||
+                              isResetting
+                            }
+                            title={
+                              isCurrentUser
+                                ? t.cannotChangeOwnStatus
+                                : undefined
+                            }
+                          >
+                            {isUpdatingStatus
+                              ? t.updating
+                              : user.is_active
+                                ? t.disableAccount
+                                : t.enableAccount}
+                          </button>
+
+                          {/* Save role */}
+                          <button
+                            type="button"
+                            onClick={() => void handleSaveRole(user)}
+                            disabled={
+                              !roleChanged ||
+                              isSaving ||
+                              isResetting ||
+                              isUpdatingStatus
+                            }
+                          >
+                            {isSaving ? t.saving : t.save}
+                          </button>
+
+                          {/* Reset MFA */}
+                          <button
+                            type="button"
+                            onClick={() => void handleResetMFA(user)}
+                            disabled={
+                              !user.mfa_enabled ||
+                              isCurrentUser ||
+                              isResetting ||
+                              isSaving ||
+                              isUpdatingStatus
+                            }
+                            title={
+                              !user.mfa_enabled
+                                ? 'MFA is not enabled for this user'
+                                : isCurrentUser
+                                  ? t.mfaResetSelf
+                                  : undefined
+                            }
+                          >
+                            {isResetting
+                              ? t.mfaResetting
+                              : t.resetMFA}
+                          </button>
+
+                          {/* Delete user */}
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteUser(user)}
+                            disabled={
+                              isCurrentUser ||
+                              isSaving ||
+                              isResetting ||
+                              isUpdatingStatus
+                            }
+                          >
+                            {t.delete}
+                          </button>
+
+                        </div>
                       </td>
                     </tr>
                   )
@@ -459,12 +622,14 @@ function AdminUsersPage() {
                 setEmailFilter('')
                 setRoleFilter('all')
                 setStatusFilter('all')
+                setAccountStatusFilter('all')
               }}
               disabled={
                 !nameFilter &&
                 !emailFilter &&
                 roleFilter === 'all' &&
-                statusFilter === 'all'
+                statusFilter === 'all' &&
+                accountStatusFilter === 'all'
               }
             >
               {t.clearFilters}

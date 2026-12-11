@@ -1,28 +1,64 @@
-.admin-users-page {
-  max-width: 1200px;
+﻿.admin-users-page {
+  max-width: 1400px;
   margin: 40px auto;
   padding: 0 24px;
 }
 
 .admin-users-description {
   margin-bottom: 24px;
-  color: #666;
+  color: #888;
 }
 
 .admin-users-table-container {
+  width: 100%;
   overflow-x: auto;
 }
 
 .admin-users-table {
   width: 100%;
+  min-width: 1100px;
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
+}
+
+/* Consistent column widths */
+.admin-users-table th:nth-child(1),
+.admin-users-table td:nth-child(1) {
+  width: 15%;
+}
+
+.admin-users-table th:nth-child(2),
+.admin-users-table td:nth-child(2) {
+  width: 23%;
+}
+
+.admin-users-table th:nth-child(3),
+.admin-users-table td:nth-child(3) {
+  width: 10%;
+}
+
+.admin-users-table th:nth-child(4),
+.admin-users-table td:nth-child(4) {
+  width: 12%;
+}
+
+.admin-users-table th:nth-child(5),
+.admin-users-table td:nth-child(5) {
+  width: 16%;
+}
+
+.admin-users-table th:nth-child(6),
+.admin-users-table td:nth-child(6) {
+  width: 24%;
 }
 
 .admin-users-table th,
 .admin-users-table td {
   padding: 14px 16px;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid #374151;
+  vertical-align: middle;
+  overflow-wrap: break-word;
 }
 
 .admin-users-table th {
@@ -31,31 +67,95 @@
   color: #fff;
 }
 
-.admin-users-table select {
-  padding: 6px 10px;
+/* Table inputs and filters */
+.admin-users-table select,
+.admin-users-table input {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 7px 10px;
   border: 1px solid #ccc;
   border-radius: 4px;
 }
 
-.admin-users-table button {
-  padding: 6px 14px;
+.admin-users-filter-row input,
+.admin-users-filter-row select {
+  width: 100%;
+}
+
+/* Input focus */
+.admin-users-table select:focus-visible,
+.admin-users-table input:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+/* Actions column */
+.admin-users-table td:last-child {
+  min-width: 220px;
+  white-space: normal;
+}
+
+/* Arrange the four user actions in two columns */
+.admin-user-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(90px, 1fr));
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-user-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 6px;
+  white-space: nowrap;
+  font-size: 13px;
   cursor: pointer;
+  border-radius: 4px;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
 }
 
-.admin-users-table button + button {
-  margin-left: 8px;
+/* Button hover */
+.admin-user-actions button:not(:disabled):hover {
+  opacity: 0.8;
 }
 
-.admin-users-table button:disabled {
+/* Keyboard accessibility */
+.admin-user-actions button:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+/* Disabled buttons */
+.admin-user-actions button:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.45;
 }
 
+/* Error and success messages */
 .admin-users-error {
-  color: #c62828;
+  color: #ef5350;
+  margin-bottom: 16px;
 }
 
 .admin-users-success {
-  color: #2e7d32;
+  color: #66bb6a;
   margin-bottom: 16px;
+}
+
+/* Keep the table usable on smaller screens */
+@media (max-width: 768px) {
+  .admin-users-page {
+    margin: 24px auto;
+    padding: 0 12px;
+  }
+
+  .admin-users-table th,
+  .admin-users-table td {
+    padding: 10px 12px;
+  }
 }
