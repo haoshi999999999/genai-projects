@@ -45,6 +45,11 @@ export type LoginResponse =
   | LoginAccessTokenResponse
   | MFAChallengeResponse
 
+export interface LoginPolicyResponse {
+  sso_required: boolean
+  sso_available: boolean
+}
+
 // Request to complete MFA login
 export interface MFALoginRequest {
   challenge_token: string
@@ -124,6 +129,8 @@ export interface UserResponse {
   status: string
   is_active: boolean
   mfa_enabled: boolean
+  sso_enabled: boolean
+  identity_linked: boolean
 }
 
 export interface UpdateUserRequest {
@@ -284,6 +291,29 @@ export async function loginUser(
   return data
 }
 
+// Look up the authentication policy before displaying login options.
+export async function getLoginPolicy(
+  email: string
+): Promise<LoginPolicyResponse> {
+
+  const response = await fetch(
+    `${API_BASE_URL}/auth/login-policy`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email }),
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error('Unable to determine login options.')
+  }
+
+  return response.json()
+}
+
 // Complete MFA login using an authenticator or recovery code
 export async function loginMFA(
   request: MFALoginRequest
@@ -318,9 +348,13 @@ export async function loginMFA(
 export const isSSOEnabled =
   import.meta.env.VITE_SSO_ENABLED === 'true'
 
-// Start SSO using a browser navigation. This is a redirect,
-// not an AJAX request, because the browser must visit Keycloak.
+// Start normal SSO using a browser navigation.
+// Keycloak may reuse the existing authenticated session.
 export function startSSOLogin(): void {
+  // Clear the previous GenAI Core session before authenticating
+  // a potentially different SSO identity.
+  sessionStorage.removeItem('access_token')
+
   window.location.assign(`${API_BASE_URL}/auth/sso/login`)
 }
 
@@ -783,6 +817,37 @@ export async function updateUserStatus(
 
     throw new Error(
       errorData?.detail || 'Failed to update user account status.'
+    )
+  }
+
+  return await response.json()
+}
+
+// Enable or disable SSO access for another user (administrator only)
+export async function updateUserSSO(
+  userId: string,
+  ssoEnabled: boolean
+): Promise<UserResponse> {
+
+  const response = await fetch(
+    `${API_BASE_URL}/users/${userId}/sso`,
+    {
+      method: 'PATCH',
+      headers: {
+        ...getAuthHeaders(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        sso_enabled: ssoEnabled,
+      }),
+    }
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'Failed to update user SSO access.'
     )
   }
 

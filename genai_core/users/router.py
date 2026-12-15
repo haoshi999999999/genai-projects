@@ -9,6 +9,7 @@ from users.schemas import (
     DeleteUserResponse,
     UpdateUserRoleRequest,
     UpdateUserStatusRequest,
+    UpdateUserSSORequest,
 )
 from users.service import UserService
 
@@ -100,6 +101,31 @@ def create_users_router(
             user_id=user_id,
             is_active=request.is_active,
             current_admin_id=current_admin.user_id
+        )
+
+    @router.patch(
+        "/{user_id}/sso",
+        response_model=UserResponse
+    )
+    async def update_user_sso(
+        user_id: UUID,
+        request: UpdateUserSSORequest,
+        current_admin: User = Depends(
+            require_admin_dependency
+        ),
+        db: AsyncSession = Depends(
+            get_db_dependency
+        )
+    ):
+
+        service = UserService(
+            db,
+            document_manager
+        )
+
+        return await service.update_user_sso(
+            user_id=user_id,
+            sso_enabled=request.sso_enabled
         )
 
 

@@ -7,6 +7,7 @@ import {
   deleteUser,
   resetUserMFA,
   updateUserStatus,
+  updateUserSSO,
   type UserResponse,
 } from '../services/api'
 
@@ -47,12 +48,17 @@ function AdminUsersPage() {
   const [savingUserId, setSavingUserId] = useState<string | null>(null)
   const [resettingUserId, setResettingUserId] = useState<string | null>(null)
   const [updatingStatusUserId, setUpdatingStatusUserId] = useState<string | null>(null)
+  const [updatingSSOUserId, setUpdatingSSOUserId] = useState<string | null>(null)
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null)
 
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
   const language = getSavedLanguage()
   const t = adminUsersTranslations[language]
+
+  // Indicates whether any account deletion is in progress.
+  const isDeletingUser = deletingUserId !== null
 
   // Load all users and identify the authenticated administrator
   useEffect(() => {
@@ -208,8 +214,69 @@ function AdminUsersPage() {
     }
   }
 
+  // Change whether a user must authenticate through SSO.
+  const handleUpdateUserSSO = async (user: UserResponse) => {
+    const newSSOEnabled = !user.sso_enabled
+
+    // Confirm before allowing password login.
+    if (!newSSOEnabled) {
+      const confirmed = window.confirm(
+        t.ssoDisableConfirm.replace('{email}', user.email)
+      )
+
+      if (!confirmed) {
+        return
+      }
+    }
+
+    try {
+      setUpdatingSSOUserId(user.user_id)
+      setError(null)
+      setSuccess(null)
+
+      const updatedUser = await updateUserSSO(
+        user.user_id,
+        newSSOEnabled
+      )
+
+      // Update the user list with the API response
+      setUsers((previous) =>
+        previous.map((item) =>
+          item.user_id === updatedUser.user_id
+            ? updatedUser
+            : item
+        )
+      )
+
+      setSuccess(
+        t.ssoUpdateSuccess
+          .replace('{email}', updatedUser.email)
+          .replace(
+            '{status}',
+            updatedUser.sso_enabled
+              ? t.ssoRequired
+              : t.passwordLoginAllowed
+          )
+      )
+
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : t.ssoUpdateError
+      )
+    } finally {
+      setUpdatingSSOUserId(null)
+    }
+  }
+
   // Delete a user account
   const handleDeleteUser = async (user: UserResponse) => {
+    // Prevent concurrent account deletions.
+    if (deletingUserId !== null) {
+      return
+    }
+
     const confirmed = window.confirm(
       t.deleteConfirm.replace('{email}', user.email)
     )
@@ -219,15 +286,18 @@ function AdminUsersPage() {
     }
 
     try {
+      setDeletingUserId(user.user_id)
       setError(null)
       setSuccess(null)
 
       await deleteUser(user.user_id)
 
+      // Remove the deleted user from the displayed list.
       setUsers((previous) =>
         previous.filter((item) => item.user_id !== user.user_id)
       )
 
+      // Remove the deleted user's pending role change.
       setRoleChanges((previous) => {
         const updated = { ...previous }
         delete updated[user.user_id]
@@ -244,6 +314,8 @@ function AdminUsersPage() {
           ? err.message
           : t.deleteError
       )
+    } finally {
+      setDeletingUserId(null)
     }
   }
 
@@ -385,6 +457,8 @@ function AdminUsersPage() {
                   <th>{t.role}</th>
                   <th>{t.status}</th>
                   <th>{t.accountStatus}</th>
+                  <th>{t.identityLinked}</th>
+                  <th>{t.ssoAccess}</th>
                   <th>{t.actions}</th>
                 </tr>
 
@@ -470,6 +544,13 @@ function AdminUsersPage() {
                     </select>
                   </th>
 
+                  {/* No identity-link filter */}
+                  <th></th>
+
+                  {/* No authentication filter */}
+                  <th></th>
+
+                  {/* No actions filter */}
                   <th></th>
                 </tr>
               </thead>
@@ -484,6 +565,9 @@ function AdminUsersPage() {
                   const isResetting = resettingUserId === user.user_id
                   const isUpdatingStatus =
                     updatingStatusUserId === user.user_id
+                  const isUpdatingSSO =
+                    updatingSSOUserId === user.user_id
+                  const isDeleting = deletingUserId === user.user_id
 
                   const isCurrentUser =
                     user.user_id === currentUserId
@@ -508,7 +592,11 @@ function AdminUsersPage() {
                             )
                           }
                           disabled={
-                            isSaving || isResetting || isUpdatingStatus
+                            isDeletingUser ||
+                            isSaving ||
+                            isResetting ||
+                            isUpdatingStatus ||
+                            isUpdatingSSO
                           }
                         >
                           <option value="user">{t.user}</option>
@@ -528,18 +616,88 @@ function AdminUsersPage() {
                         {user.is_active ? t.active : t.disabled}
                       </td>
 
+                      {/* External identity link status */}
+                      <td>
+                        {user.identity_linked ? (
+                          <span className="identity-linked">
+                            {t.identityLinked}
+                          </span>
+                        ) : (
+                          <span className="identity-not-linked">
+                            {t.identityNotLinked}
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Authentication method management */}
+                      <td>
+                        <div className="admin-user-sso">
+                          <span>
+                            {user.sso_enabled
+                              ? t.ssoRequired
+                              : t.passwordLoginAllowed}
+                          </span>
+
+                          {/* Warn administrators about an invalid SSO configuration. */}
+                          {!user.identity_linked && user.sso_enabled && (
+                            <span className="sso-warning">
+                              {t.identityLinkMissingWarning}
+                            </span>
+                          )}
+
+                          {/* Only show SSO controls when an identity is linked,
+                              or when an invalid configuration needs recovery. */}
+                          {(user.identity_linked || user.sso_enabled) && (
+                            <button
+                              type="button"
+                              className={
+                                user.sso_enabled
+                                  ? 'btn-allow-password'
+                                  : 'btn-require-sso'
+                              }
+                              onClick={() => void handleUpdateUserSSO(user)}
+                              disabled={
+                                isDeletingUser ||
+                                isUpdatingSSO ||
+                                isSaving ||
+                                isUpdatingStatus
+                              }
+                              aria-label={
+                                user.sso_enabled
+                                  ? `${t.disableSSO}: ${user.email}`
+                                  : `${t.enableSSO}: ${user.email}`
+                              }
+                            >
+                              {isUpdatingSSO
+                                ? t.updating
+                                : user.sso_enabled
+                                  ? t.disableSSO
+                                  : t.enableSSO}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* User actions */}
                       <td>
                         <div className="admin-user-actions">
 
                           {/* Enable / Disable account */}
                           <button
                             type="button"
+                            className={
+                              user.is_active
+                                ? 'btn-disable'
+                                : 'btn-enable'
+                            }
                             onClick={() => void handleUpdateAccountStatus(user)}
                             disabled={
+                              isDeletingUser ||
                               isCurrentUser ||
                               isUpdatingStatus ||
                               isSaving ||
-                              isResetting
+                              isResetting ||
+                              isUpdatingSSO
                             }
                             title={
                               isCurrentUser
@@ -557,12 +715,15 @@ function AdminUsersPage() {
                           {/* Save role */}
                           <button
                             type="button"
+                            className="btn-save"
                             onClick={() => void handleSaveRole(user)}
                             disabled={
+                              isDeletingUser ||
                               !roleChanged ||
                               isSaving ||
                               isResetting ||
-                              isUpdatingStatus
+                              isUpdatingStatus ||
+                              isUpdatingSSO
                             }
                           >
                             {isSaving ? t.saving : t.save}
@@ -571,13 +732,16 @@ function AdminUsersPage() {
                           {/* Reset MFA */}
                           <button
                             type="button"
+                            className="btn-reset-mfa"
                             onClick={() => void handleResetMFA(user)}
                             disabled={
+                              isDeletingUser ||
                               !user.mfa_enabled ||
                               isCurrentUser ||
                               isResetting ||
                               isSaving ||
-                              isUpdatingStatus
+                              isUpdatingStatus ||
+                              isUpdatingSSO
                             }
                             title={
                               !user.mfa_enabled
@@ -595,15 +759,20 @@ function AdminUsersPage() {
                           {/* Delete user */}
                           <button
                             type="button"
+                            className="btn-delete"
                             onClick={() => void handleDeleteUser(user)}
                             disabled={
                               isCurrentUser ||
                               isSaving ||
                               isResetting ||
-                              isUpdatingStatus
+                              isUpdatingStatus ||
+                              isUpdatingSSO ||
+                              isDeletingUser
                             }
                           >
-                            {t.delete}
+                            {isDeleting
+                              ? t.deleting
+                              : t.delete}
                           </button>
 
                         </div>

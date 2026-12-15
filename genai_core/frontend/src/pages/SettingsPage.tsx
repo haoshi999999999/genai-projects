@@ -34,6 +34,9 @@ function SettingsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSavingProfile, setIsSavingProfile] = useState(false)
 
+  // Authentication method
+  const [ssoEnabled, setSsoEnabled] = useState(false)
+
   // Password form
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -73,6 +76,7 @@ const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
         setEmail(result.email)
         setFirstName(result.first_name ?? '')
         setLastName(result.last_name ?? '')
+        setSsoEnabled(result.sso_enabled)
       } catch (error) {
         setErrorMessage(
           error instanceof Error
@@ -384,7 +388,15 @@ const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
 
   // Permanently delete account
   const handleAccountDeletion = async () => {
-    if (isDeleting || isUpdating || isSavingProfile) {
+    if (
+      isDeleting ||
+      isUpdating ||
+      isSavingProfile ||
+      isStartingMFA ||
+      isConfirmingMFA ||
+      isDisablingMFA ||
+      isGeneratingRecoveryCodes
+    ) {
       return
     }
 
@@ -402,10 +414,10 @@ const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
 
       await deleteMyAccount()
 
-      // Clear authentication only after backend confirms deletion
+      // Clear authentication only after backend confirms deletion.
       sessionStorage.removeItem('access_token')
 
-      // Return to login page
+      // Return to the login page.
       navigate('/', { replace: true })
     } catch (error) {
       setErrorMessage(
@@ -519,8 +531,9 @@ const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
           )}
         </section>
 
-        {/* Change Password */}
-        <section className="settings-section">
+        {/* Change Password - hidden for SSO-only accounts */}
+        {!ssoEnabled && (
+          <section className="settings-section">
           <h2>{t.passwordSection}</h2>
 
           <p className="settings-description">
@@ -578,7 +591,8 @@ const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
               {isUpdating ? t.updating : t.updatePassword}
             </button>
           </form>
-        </section>
+          </section>
+        )}
 
         {/* Multi-Factor Authentication */}
         <section className="settings-section settings-mfa-section">
@@ -861,8 +875,14 @@ const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
             className="settings-danger-button"
             onClick={handleAccountDeletion}
             disabled={
-              isDeleting || isUpdating || isSavingProfile
-            }
+                isDeleting ||
+                isUpdating ||
+                isSavingProfile ||
+                isStartingMFA ||
+                isConfirmingMFA ||
+                isDisablingMFA ||
+                isGeneratingRecoveryCodes
+              }
           >
             {isDeleting ? t.deleting : t.deleteAccount}
           </button>

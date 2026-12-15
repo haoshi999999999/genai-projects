@@ -53,14 +53,17 @@ from db.models import (
     Session,
     Message,
     UserMFA,
+    ExternalIdentity,
 )
 
 from mfa.schemas import MFALoginRequest
+from sso.config import get_sso_settings
 
 from mfa.service import (
     verify_login_totp_code,
     verify_recovery_code,
 )
+
 
 # ==================================================
 # 1. LOGGING
@@ -613,6 +616,10 @@ class LoginRequest(BaseModel):
 
     password: str
 
+class LoginPolicyRequest(BaseModel):
+
+    email: str
+
 
 class CreateSessionRequest(BaseModel):
 
@@ -744,6 +751,99 @@ async def register(
         "status": "registered"
     }
 
+@app.post("/auth/login-policy")
+async def get_login_policy(
+    req: LoginPolicyRequest,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Return the authentication policy needed to display
+    the appropriate login options.
+
+    This endpoint does not authenticate the user.
+
+    sso_required:
+        True when the account requires SSO authentication.
+
+    sso_available:
+        True when SSO can be initiated for this email:
+        - Unknown email: allow SSO provisioning.
+        - Existing account: require an active account,
+          SSO enabled, and a linked identity for the
+          configured OIDC issuer.
+    """
+
+    email = req.email.strip().lower()
+
+    # Read the existing application-wide SSO configuration.
+    sso_settings = get_sso_settings()
+
+    # SSO globally disabled: no SSO authentication available.
+    if not sso_settings.enabled:
+        result = await db.execute(
+            select(User).where(
+                func.lower(User.email) == email
+            )
+        )
+
+        user = result.scalar_one_or_none()
+
+        return {
+            "sso_required": bool(
+                user and user.is_active and user.sso_enabled
+            ),
+            "sso_available": False,
+        }
+
+    # Look up the local GenAI Core account.
+    result = await db.execute(
+        select(User).where(
+            func.lower(User.email) == email
+        )
+    )
+
+    user = result.scalar_one_or_none()
+
+    # Unknown email:
+    # Allow SSO so the OIDC flow can provision a new account.
+    if user is None:
+        return {
+            "sso_required": False,
+            "sso_available": True,
+        }
+
+    # Inactive account:
+    # Neither password nor SSO authentication is available.
+    if not user.is_active:
+        return {
+            "sso_required": False,
+            "sso_available": False,
+        }
+
+    # Check whether this account has an identity linked
+    # to the currently configured OIDC issuer.
+    identity_result = await db.execute(
+        select(ExternalIdentity.identity_id).where(
+            ExternalIdentity.user_id == user.user_id,
+            ExternalIdentity.issuer == sso_settings.issuer_url,
+        ).limit(1)
+    )
+
+    identity_linked = identity_result.scalar_one_or_none() is not None
+
+    # SSO is available only when:
+    # 1. The account requires SSO.
+    # 2. The account has an identity linked to this issuer.
+    sso_available = (
+        user.sso_enabled
+        and identity_linked
+    )
+
+    return {
+        "sso_required": user.sso_enabled,
+        "sso_available": sso_available,
+    }
+
 @app.post("/login")
 async def login(
     req: LoginRequest,
@@ -761,11 +861,12 @@ async def login(
     user = result.scalar_one_or_none()
 
     # --------------------------------------------------
-    # 1. Verify email and password
+    # 1. Validate account status and authentication method
     # --------------------------------------------------
-
     if (
         not user
+        or not user.is_active
+        or user.sso_enabled
         or not user.password_hash
         or not verify_password(
             req.password,
@@ -897,6 +998,13 @@ async def login_with_mfa(
         raise HTTPException(
             status_code=401,
             detail="User not found."
+        )
+
+    # Revalidate account status and authentication policy.
+    if not user.is_active or user.sso_enabled:
+        raise HTTPException(
+            status_code=401,
+            detail="This account cannot complete password authentication."
         )
 
     # --------------------------------------------------

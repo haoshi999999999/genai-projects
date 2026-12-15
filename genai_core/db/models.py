@@ -45,6 +45,13 @@ class User(Base):
         server_default="true",
     )
 
+    sso_enabled = Column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
+
     role_id = Column(
         Integer,
         ForeignKey("roles.role_id"),

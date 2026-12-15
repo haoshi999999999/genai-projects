@@ -46,6 +46,11 @@ class UserService(IUserService):
             last_name=user.last_name,
             role=user.role.name,
             is_active=user.is_active,
+            sso_enabled=user.sso_enabled,
+            identity_linked=any(
+                identity.issuer and identity.subject
+                for identity in user.external_identities
+            ),
             mfa_enabled=mfa_enabled,
             status=response_status
         )
@@ -220,6 +225,51 @@ class UserService(IUserService):
             "updated"
         )
 
+    async def update_user_sso(
+        self,
+        user_id: UUID,
+        sso_enabled: bool,
+    ) -> UserResponse:
+
+        user = await self.repository.get_by_id(user_id)
+
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found."
+            )
+
+        if sso_enabled and not any(
+            identity.issuer and identity.subject
+            for identity in user.external_identities
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    "Cannot require SSO because this user "
+                    "does not have a linked identity."
+                )
+            )
+
+        if user.sso_enabled == sso_enabled:
+            return await self._build_user_response(
+                user,
+                "unchanged"
+            )
+
+        # Change SSO eligibility only.
+        # Preserve the existing external identity.
+        user.sso_enabled = sso_enabled
+
+        await self.repository.update(user)
+
+        user = await self.repository.get_by_id(user_id)
+
+        return await self._build_user_response(
+            user,
+            "updated"
+        )
+
     async def update_user_status(
         self,
         user_id: UUID,
@@ -337,8 +387,14 @@ class UserService(IUserService):
 
             user.last_name = last_name.strip()
 
-        # Preserve existing password-update functionality.
+        # Password changes are not permitted for SSO-only accounts.
         if "password" in updates:
+
+            if user.sso_enabled:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Password changes are unavailable for SSO-only accounts."
+                )
 
             password = updates["password"]
 
@@ -386,24 +442,35 @@ class UserService(IUserService):
                     detail="Cannot delete the last administrator."
                 )
 
+        # Step 1: Delete database records first.
+        # The repository handles the transaction and rollback.
         try:
 
-            # 1. Delete the user's private document store.
-            self.document_manager.delete_user_store(email)
-
-            # 2. Delete database records.
             await self.repository.delete(user)
 
         except Exception:
 
             logger.exception(
-                "Account deletion failed for user: %s",
+                "Database account deletion failed for user: %s",
                 email
             )
 
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Account deletion failed."
+            )
+
+        # Step 2: Clean up the private document store.
+        # Database deletion has already committed successfully.
+        try:
+
+            self.document_manager.delete_user_store(email)
+
+        except Exception:
+
+            logger.exception(
+                "Account deleted, but private document cleanup failed for: %s",
+                email
             )
 
         return DeleteUserResponse(
@@ -446,24 +513,33 @@ class UserService(IUserService):
 
         email = user.email
 
+        # 4. Delete database records first.
         try:
 
-            # 4. Delete the user's private document store.
-            self.document_manager.delete_user_store(email)
-
-            # 5. Delete database records.
             await self.repository.delete(user)
 
         except Exception:
 
             logger.exception(
-                "Account deletion failed for user: %s",
+                "Database account deletion failed for user: %s",
                 email
             )
 
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Account deletion failed."
+            )
+
+        # 5. Clean up the private document store.
+        try:
+
+            self.document_manager.delete_user_store(email)
+
+        except Exception:
+
+            logger.exception(
+                "Account deleted, but private document cleanup failed for: %s",
+                email
             )
 
         return DeleteUserResponse(

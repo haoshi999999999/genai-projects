@@ -1,4 +1,4 @@
-﻿import logging
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import urlsplit
@@ -162,6 +162,7 @@ class SSOService:
     async def begin_login(
         self,
         browser_binding: str,
+        force_reauthentication: bool = False,
     ) -> str:
         if not self.settings.enabled:
             raise SSOAuthenticationError("SSO is disabled.")
@@ -186,6 +187,11 @@ class SSOService:
             timeout=HTTP_TIMEOUT_SECONDS,
         )
 
+        authorization_params = {}
+
+        if force_reauthentication:
+            authorization_params["prompt"] = "login"
+
         try:
             authorization_url, returned_state = (
                 oauth_client.create_authorization_url(
@@ -196,6 +202,7 @@ class SSOService:
                     scope=" ".join(self.settings.scopes),
                     code_challenge=code_challenge,
                     code_challenge_method="S256",
+                    **authorization_params,
                 )
             )
         finally:
@@ -475,6 +482,13 @@ class SSOService:
                     "This application account is disabled. "
                     "Contact an administrator."
                 )
+
+            if not existing_user.sso_enabled:
+                raise SSOAuthenticationError(
+                    "SSO access is disabled for this account. "
+                    "Contact an administrator."
+                )
+
             return existing_user
 
         # A new local account requires a verified email.
@@ -544,6 +558,13 @@ class SSOService:
                         "This application account is disabled. "
                         "Contact an administrator."
                     )
+
+                if not existing_user.sso_enabled:
+                    raise SSOAuthenticationError(
+                        "SSO access is disabled for this account. "
+                        "Contact an administrator."
+                    )
+
                 return existing_user
 
             raise SSOAuthenticationError(
