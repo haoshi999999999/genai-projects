@@ -45,6 +45,20 @@ class User(Base):
         server_default="true",
     )
 
+    sso_access_allowed = Column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
+
+    sso_required = Column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
+
     role_id = Column(
         Integer,
         ForeignKey("roles.role_id"),
@@ -396,6 +410,55 @@ class SSOExchangeCode(Base):
     )
 
     consumed_at = Column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+# ==================================================
+# PASSWORD SETUP TOKENS
+# ==================================================
+
+class PasswordSetupToken(Base):
+    __tablename__ = "password_setup_tokens"
+
+    token_id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    user_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("users.user_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    # SHA-256 digest only. The original token is never persisted.
+    token_hash = Column(
+        String(64),
+        nullable=False,
+        unique=True,
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    expires_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
+
+    consumed_at = Column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    revoked_at = Column(
         DateTime(timezone=True),
         nullable=True,
     )

@@ -1,4 +1,8 @@
-﻿.admin-users-page {
+﻿/* =========================================
+   Admin Users Page
+   ========================================= */
+
+.admin-users-page {
   max-width: 1400px;
   margin: 40px auto;
   padding: 0 24px;
@@ -16,47 +20,72 @@
 
 .admin-users-table {
   width: 100%;
-  min-width: 1100px;
+  min-width: 1200px;
   table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
 }
 
-/* Consistent column widths */
+/* =========================================
+   Column widths
+   ========================================= */
+
+/* Name */
 .admin-users-table th:nth-child(1),
 .admin-users-table td:nth-child(1) {
-  width: 15%;
+  width: 13%;
 }
 
+/* Email */
 .admin-users-table th:nth-child(2),
 .admin-users-table td:nth-child(2) {
-  width: 23%;
+  width: 19%;
 }
 
+/* Role */
 .admin-users-table th:nth-child(3),
 .admin-users-table td:nth-child(3) {
-  width: 10%;
+  width: 8%;
 }
 
+/* Status */
 .admin-users-table th:nth-child(4),
 .admin-users-table td:nth-child(4) {
-  width: 12%;
+  width: 9%;
 }
 
+/* Identity Linked */
 .admin-users-table th:nth-child(5),
 .admin-users-table td:nth-child(5) {
-  width: 16%;
+  width: 11%;
 }
 
+/* Authentication */
 .admin-users-table th:nth-child(6),
 .admin-users-table td:nth-child(6) {
-  width: 24%;
+  width: 14%;
 }
+
+/* Created */
+.admin-users-table th:nth-child(7),
+.admin-users-table td:nth-child(7) {
+  width: 9%;
+}
+
+/* Actions */
+.admin-users-table th:nth-child(8),
+.admin-users-table td:nth-child(8) {
+  width: 17%;
+}
+
+/* =========================================
+   Table styling
+   ========================================= */
 
 .admin-users-table th,
 .admin-users-table td {
   padding: 14px 16px;
-  border-bottom: 1px solid #374151;
+  border-bottom: 1px solid #9ca3af;
   vertical-align: middle;
   overflow-wrap: break-word;
 }
@@ -64,16 +93,19 @@
 .admin-users-table th {
   font-weight: 600;
   background-color: #111827;
-  color: #fff;
+  color: #ffffff;
 }
 
-/* Table inputs and filters */
+/* =========================================
+   Table inputs and filters
+   ========================================= */
+
 .admin-users-table select,
 .admin-users-table input {
   box-sizing: border-box;
   max-width: 100%;
   padding: 7px 10px;
-  border: 1px solid #ccc;
+  border: 1px solid #9ca3af;
   border-radius: 4px;
 }
 
@@ -82,28 +114,62 @@
   width: 100%;
 }
 
-/* Input focus */
 .admin-users-table select:focus-visible,
 .admin-users-table input:focus-visible {
   outline: 2px solid #60a5fa;
   outline-offset: 2px;
 }
 
-/* Actions column */
-.admin-users-table td:last-child {
-  min-width: 220px;
-  white-space: normal;
+/* =========================================
+   Identity Link Status
+   ========================================= */
+
+.identity-linked {
+  color: #15803d;
+  font-weight: 600;
 }
 
-/* Arrange the four user actions in two columns */
-.admin-user-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(90px, 1fr));
+.identity-not-linked {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+/* =========================================
+   Authentication controls
+   ========================================= */
+
+.admin-user-sso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
-  align-items: center;
 }
 
-.admin-user-actions button {
+.admin-user-sso button {
+  width: auto;
+  max-width: 100%;
+  white-space: normal;
+  padding: 8px 10px;
+}
+
+/* Warning when SSO is required but no identity is linked */
+
+.sso-warning {
+  display: block;
+  max-width: 260px;
+  margin-top: 2px;
+  color: #dc2626;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+/* =========================================
+   Shared button styling
+   ========================================= */
+
+.admin-user-actions button,
+.admin-user-sso button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -112,42 +178,129 @@
   min-width: 0;
   margin: 0;
   padding: 8px 6px;
-  white-space: nowrap;
   font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  border-radius: 4px;
-  transition: opacity 0.2s ease, background-color 0.2s ease;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #ffffff;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    opacity 0.2s ease,
+    transform 0.15s ease;
 }
 
-/* Button hover */
-.admin-user-actions button:not(:disabled):hover {
-  opacity: 0.8;
+/* =========================================
+   Authentication Buttons
+   ========================================= */
+
+.admin-user-sso button.btn-require-sso {
+  background-color: #2563eb;
+  border-color: #2563eb;
 }
 
-/* Keyboard accessibility */
-.admin-user-actions button:focus-visible {
+.admin-user-sso button.btn-allow-password {
+  background-color: #0f766e;
+  border-color: #0f766e;
+}
+
+/* =========================================
+   Account Actions Column
+   ========================================= */
+
+.admin-users-table td:last-child {
+  min-width: 220px;
+  white-space: normal;
+}
+
+/* Two-column action layout */
+
+.admin-user-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(90px, 1fr));
+  gap: 8px;
+  align-items: center;
+}
+
+/* =========================================
+   Account Action Buttons
+   ========================================= */
+
+.admin-user-actions button.btn-disable {
+  background-color: #dc2626;
+  border-color: #dc2626;
+}
+
+.admin-user-actions button.btn-enable {
+  background-color: #15803d;
+  border-color: #15803d;
+}
+
+.admin-user-actions button.btn-save {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+.admin-user-actions button.btn-reset-mfa {
+  background-color: #d97706;
+  border-color: #d97706;
+}
+
+.admin-user-actions button.btn-delete {
+  background-color: #991b1b;
+  border-color: #991b1b;
+}
+
+/* =========================================
+   Hover
+   ========================================= */
+
+.admin-user-actions button:not(:disabled):hover,
+.admin-user-sso button:not(:disabled):hover {
+  opacity: 0.88;
+  transform: translateY(-1px);
+}
+
+/* =========================================
+   Keyboard accessibility
+   ========================================= */
+
+.admin-user-actions button:focus-visible,
+.admin-user-sso button:focus-visible {
   outline: 2px solid #60a5fa;
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
-/* Disabled buttons */
-.admin-user-actions button:disabled {
+/* =========================================
+   Disabled buttons
+   ========================================= */
+
+.admin-user-actions button:disabled,
+.admin-user-sso button:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
+  opacity: 0.4;
+  transform: none;
 }
 
-/* Error and success messages */
+/* =========================================
+   Error and success messages
+   ========================================= */
+
 .admin-users-error {
-  color: #ef5350;
+  color: #dc2626;
   margin-bottom: 16px;
 }
 
 .admin-users-success {
-  color: #66bb6a;
+  color: #15803d;
   margin-bottom: 16px;
 }
 
-/* Keep the table usable on smaller screens */
+/* =========================================
+   Responsive layout
+   ========================================= */
+
 @media (max-width: 768px) {
   .admin-users-page {
     margin: 24px auto;
@@ -158,4 +311,79 @@
   .admin-users-table td {
     padding: 10px 12px;
   }
+}
+
+/* =========================================
+   Password Setup Button
+   ========================================= */
+
+.admin-users-table .btn-password-setup {
+  padding: 7px 10px;
+  border: 1px solid #6d28d9;
+  border-radius: 5px;
+  background: #6d28d9;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.admin-users-table .btn-password-setup:hover:not(:disabled) {
+  background: #5b21b6;
+  border-color: #5b21b6;
+}
+
+.admin-users-table .btn-password-setup:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 2px;
+}
+
+.admin-users-table .btn-password-setup:disabled {
+  background: #6b7280;
+  border-color: #6b7280;
+  color: #ffffff;
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* =========================================
+   Password Setup Link Panel
+   ========================================= */
+
+.password-setup-link-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: min(360px, 100%);
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+
+.password-setup-link-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.password-setup-link-panel input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px;
+  font-size: 0.8rem;
+}
+
+.password-setup-link-panel button {
+  align-self: flex-start;
+}
+
+.password-setup-link-panel small {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }

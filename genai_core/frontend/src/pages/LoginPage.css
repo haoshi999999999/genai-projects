@@ -149,8 +149,13 @@
   transition: background 0.2s ease;
 }
 
-.login-button:hover {
+.login-button:hover:not(:disabled) {
   background: #1d4ed8;
+}
+
+.login-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 
@@ -286,11 +291,6 @@
   font-size: 14px;
 }
 
-.login-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 .success-message {
   margin-bottom: 16px;
   padding: 12px;
@@ -321,6 +321,7 @@
   color: #bbf7d0;
 }
 
+
 /* =========================================
    Single Sign-On Login
    ========================================= */
@@ -328,10 +329,14 @@
 .sso-divider {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 20px 0;
+  gap: 14px;
+  margin: 22px 0;
   color: #6b7280;
   font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
 }
 
 .sso-divider::before,
@@ -340,6 +345,15 @@
   flex: 1;
   height: 1px;
   background: #d1d5db;
+}
+
+.login-container.dark .sso-divider {
+  color: #9ca3af;
+}
+
+.login-container.dark .sso-divider::before,
+.login-container.dark .sso-divider::after {
+  background: #4b5563;
 }
 
 .sso-button {
@@ -351,11 +365,12 @@
   border-radius: 5px;
   cursor: pointer;
   font-size: 16px;
-  transition: background 0.2s ease;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-.sso-button:hover {
+.sso-button:hover:not(:disabled) {
   background: #f3f4f6;
+  border-color: #6b7280;
 }
 
 .sso-button:disabled {
@@ -369,6 +384,7 @@
   border-color: #6b7280;
 }
 
-.login-container.dark .sso-button:hover {
+.login-container.dark .sso-button:hover:not(:disabled) {
   background: #4b5563;
+  border-color: #9ca3af;
 }

@@ -12,6 +12,35 @@ export const adminUsersTranslations = {
     statusFound: 'Found',
     statusUpdated: 'Updated',
     accountStatus: 'Account Status',
+
+    // External identity status
+    identityLinked: 'Identity Linked',
+    identityNotLinked: 'Not Linked',
+    identityLinkMissingWarning:
+      'SSO identity is not linked. Allow password login to restore access.',
+
+    // Authentication method
+    ssoAccessAllowedLabel: 'Allowed',
+    ssoAccessDisabledLabel: 'Disabled',
+    allowSSOAccess: 'Allow SSO Access',
+    disableSSOAccess: 'Disable SSO Access',
+    ssoRequirementLabel: 'SSO Requirement',
+    ssoRequirementRequired: 'Required',
+    ssoRequirementOptional: 'Optional',
+    requireSSO: 'Require SSO',
+    makeSSOOptional: 'Make SSO Optional',
+    ssoAccessNoPasswordWarning: 'This account has no local password. SSO access cannot be disabled until a password is configured.',
+    ssoAccess: 'Authentication',
+    enableSSO: 'Require SSO',
+    disableSSO: 'Allow Password Login',
+    ssoUpdateSuccess:
+      'Successfully updated the authentication method for {email}: {status}.',
+    ssoUpdateError: 'Failed to update the authentication method.',
+    ssoDisableConfirm:
+      'Are you sure you want to allow password login for {email}? This account will no longer require SSO.',
+    ssoRequired: 'SSO Required',
+    passwordLoginAllowed: 'Password Login Allowed',
+
     active: 'Active',
     disabled: 'Disabled',
     allAccountStatuses: 'All account statuses',
@@ -30,6 +59,7 @@ export const adminUsersTranslations = {
     save: 'Save',
     saving: 'Saving...',
     delete: 'Delete',
+    deleting: 'Deleting...',
     loading: 'Loading users...',
     loadError: 'Failed to load users.',
     noUsers: 'No users found.',
@@ -40,7 +70,7 @@ export const adminUsersTranslations = {
     noMatchingUsers: 'No matching users found.',
     clearFilters: 'Clear filters',
     deleteConfirm:
-      'Are you sure you want to delete {email}? This action cannot be undone.',
+      'Are you sure you want to permanently delete the account for {email}? The GenAI Core user account, linked SSO identity, MFA settings, recovery codes, chat sessions, messages, and private documents will be removed. The user’s Keycloak account will NOT be deleted. This action cannot be undone.',
     deleteSuccess: 'Successfully deleted {email}.',
     deleteError: 'Failed to delete user.',
     roleUpdateSuccess: 'Successfully updated {email} to {role}.',
@@ -64,25 +94,55 @@ export const adminUsersTranslations = {
     statusCreated: '已创建',
     statusFound: '已找到',
     statusUpdated: '已更新',
-    accountStatus: '\u8d26\u6237\u72b6\u6001',
-    active: '\u542f\u7528',
-    disabled: '\u5df2\u505c\u7528',
-    allAccountStatuses: '\u6240\u6709\u8d26\u6237\u72b6\u6001',
-    enableAccount: '\u542f\u7528',
-    disableAccount: '\u505c\u7528',
-    updating: '\u66f4\u65b0\u4e2d...',
+    accountStatus: '账户状态',
+
+    // External identity status
+    identityLinked: '身份已关联',
+    identityNotLinked: '未关联',
+    identityLinkMissingWarning:
+      'SSO 身份尚未关联。请允许密码登录以恢复访问。',
+
+    // Authentication method
+    ssoAccessAllowedLabel: '允许',
+    ssoAccessDisabledLabel: '已禁用',
+    allowSSOAccess: '允许 SSO 访问',
+    disableSSOAccess: '禁用 SSO 访问',
+    ssoRequirementLabel: 'SSO 要求',
+    ssoRequirementRequired: '必须',
+    ssoRequirementOptional: '可选',
+    requireSSO: '要求使用 SSO',
+    makeSSOOptional: '将 SSO 设为可选',
+    ssoAccessNoPasswordWarning:
+      '此账户尚未设置本地密码。配置密码后才能禁用 SSO 访问。',
+    ssoAccess: '身份验证方式',
+    enableSSO: '要求使用 SSO',
+    disableSSO: '允许密码登录',
+    ssoUpdateSuccess: '已成功更新 {email} 的身份验证方式：{status}。',
+    ssoUpdateError: '更新身份验证方式失败。',
+    ssoDisableConfirm:
+      '确定要允许 {email} 使用密码登录吗？该账户将不再强制要求使用 SSO。',
+    ssoRequired: '必须使用 SSO',
+    passwordLoginAllowed: '允许密码登录',
+
+    active: '启用',
+    disabled: '已停用',
+    allAccountStatuses: '所有账户状态',
+    enableAccount: '启用',
+    disableAccount: '停用',
+    updating: '更新中...',
     disableConfirm:
-      '\u786e\u5b9a\u8981\u505c\u7528 {email} \u5417\uff1f\u8be5\u7528\u6237\u5c06\u65e0\u6cd5\u7ee7\u7eed\u8bbf\u95ee\u6b64\u5e94\u7528\u3002',
+      '确定要停用 {email} 吗？该用户将无法继续访问此应用。',
     accountStatusUpdateSuccess:
-      '\u5df2\u6210\u529f\u5c06 {email} \u7684\u8d26\u6237\u72b6\u6001\u66f4\u65b0\u4e3a\uff1a{status}\u3002',
-    accountStatusUpdateError: '\u66f4\u65b0\u8d26\u6237\u72b6\u6001\u5931\u8d25\u3002',
-    cannotChangeOwnStatus: '\u4e0d\u80fd\u505c\u7528\u81ea\u5df1\u7684\u8d26\u6237\u3002',
+      '已成功将 {email} 的账户状态更新为：{status}。',
+    accountStatusUpdateError: '更新账户状态失败。',
+    cannotChangeOwnStatus: '不能停用自己的账户。',
     actions: '操作',
     user: '普通用户',
     admin: '管理员',
     save: '保存',
     saving: '正在保存...',
     delete: '删除',
+    deleting: '正在删除...',
     loading: '正在加载用户...',
     loadError: '加载用户失败。',
     noUsers: '没有找到用户。',
@@ -92,7 +152,8 @@ export const adminUsersTranslations = {
     allStatuses: '所有状态',
     noMatchingUsers: '没有找到符合条件的用户。',
     clearFilters: '清除筛选',
-    deleteConfirm: '确定要删除 {email} 吗？此操作无法撤销。',
+    deleteConfirm:
+      '确定要永久删除 {email} 的账户吗？该用户在 GenAI Core 中的账户、关联的 SSO 身份、多重身份验证设置、恢复代码、聊天会话、消息和私人文档都将被删除。该用户的 Keycloak 账户不会被删除。此操作无法撤销。',
     deleteSuccess: '已成功删除 {email}。',
     deleteError: '删除用户失败。',
     roleUpdateSuccess: '已成功将 {email} 的角色更新为 {role}。',
@@ -116,25 +177,55 @@ export const adminUsersTranslations = {
     statusCreated: '已建立',
     statusFound: '已找到',
     statusUpdated: '已更新',
-    accountStatus: '\u5e33\u6236\u72c0\u614b',
-    active: '\u555f\u7528',
-    disabled: '\u5df2\u505c\u7528',
-    allAccountStatuses: '\u6240\u6709\u5e33\u6236\u72c0\u614b',
-    enableAccount: '\u555f\u7528',
-    disableAccount: '\u505c\u7528',
-    updating: '\u66f4\u65b0\u4e2d...',
+    accountStatus: '帳戶狀態',
+
+    // External identity status
+    identityLinked: '身分已連結',
+    identityNotLinked: '未連結',
+    identityLinkMissingWarning:
+      'SSO 身分尚未連結。請允許密碼登入以恢復存取權限。',
+
+    // Authentication method
+    ssoAccessAllowedLabel: '允許',
+    ssoAccessDisabledLabel: '已停用',
+    allowSSOAccess: '允許 SSO 存取',
+    disableSSOAccess: '停用 SSO 存取',
+    ssoRequirementLabel: 'SSO 要求',
+    ssoRequirementRequired: '必須',
+    ssoRequirementOptional: '選用',
+    requireSSO: '要求使用 SSO',
+    makeSSOOptional: '將 SSO 設為選用',
+    ssoAccessNoPasswordWarning:
+      '此帳戶尚未設定本機密碼。設定密碼後才能停用 SSO 存取。',
+    ssoAccess: '身分驗證方式',
+    enableSSO: '要求使用 SSO',
+    disableSSO: '允許密碼登入',
+    ssoUpdateSuccess: '已成功更新 {email} 的身分驗證方式：{status}。',
+    ssoUpdateError: '更新身分驗證方式失敗。',
+    ssoDisableConfirm:
+      '確定要允許 {email} 使用密碼登入嗎？此帳戶將不再強制要求使用 SSO。',
+    ssoRequired: '必須使用 SSO',
+    passwordLoginAllowed: '允許密碼登入',
+
+    active: '啟用',
+    disabled: '已停用',
+    allAccountStatuses: '所有帳戶狀態',
+    enableAccount: '啟用',
+    disableAccount: '停用',
+    updating: '更新中...',
     disableConfirm:
-      '\u78ba\u5b9a\u8981\u505c\u7528 {email} \u55ce\uff1f\u8a72\u4f7f\u7528\u8005\u5c07\u7121\u6cd5\u7e7c\u7e8c\u5b58\u53d6\u6b64\u61c9\u7528\u7a0b\u5f0f\u3002',
+      '確定要停用 {email} 嗎？該使用者將無法繼續存取此應用程式。',
     accountStatusUpdateSuccess:
-      '\u5df2\u6210\u529f\u5c07 {email} \u7684\u5e33\u6236\u72c0\u614b\u66f4\u65b0\u70ba\uff1a{status}\u3002',
-    accountStatusUpdateError: '\u66f4\u65b0\u5e33\u6236\u72c0\u614b\u5931\u6557\u3002',
-    cannotChangeOwnStatus: '\u4e0d\u80fd\u505c\u7528\u81ea\u5df1\u7684\u5e33\u6236\u3002',
+      '已成功將 {email} 的帳戶狀態更新為：{status}。',
+    accountStatusUpdateError: '更新帳戶狀態失敗。',
+    cannotChangeOwnStatus: '不能停用自己的帳戶。',
     actions: '操作',
     user: '一般使用者',
     admin: '管理員',
     save: '儲存',
     saving: '儲存中...',
     delete: '刪除',
+    deleting: '正在刪除...',
     loading: '正在載入使用者...',
     loadError: '載入使用者失敗。',
     noUsers: '找不到使用者。',
@@ -144,7 +235,8 @@ export const adminUsersTranslations = {
     allStatuses: '所有狀態',
     noMatchingUsers: '找不到符合條件的使用者。',
     clearFilters: '清除篩選',
-    deleteConfirm: '確定要刪除 {email} 嗎？此操作無法復原。',
+    deleteConfirm:
+      '確定要永久刪除 {email} 的帳戶嗎？該使用者在 GenAI Core 中的帳戶、關聯的 SSO 身分、多重要素驗證設定、復原代碼、聊天工作階段、訊息及私人文件都將被刪除。該使用者的 Keycloak 帳戶不會被刪除。此操作無法復原。',
     deleteSuccess: '已成功刪除 {email}。',
     deleteError: '刪除使用者失敗。',
     roleUpdateSuccess: '已成功將 {email} 的角色更新為 {role}。',
@@ -169,6 +261,37 @@ export const adminUsersTranslations = {
     statusFound: 'Gefunden',
     statusUpdated: 'Aktualisiert',
     accountStatus: 'Kontostatus',
+
+    // External identity status
+    identityLinked: 'Identität verknüpft',
+    identityNotLinked: 'Nicht verknüpft',
+    identityLinkMissingWarning:
+      'Keine SSO-Identität verknüpft. Erlauben Sie die Passwortanmeldung, um den Zugriff wiederherzustellen.',
+
+    // Authentication method
+    ssoAccessAllowedLabel: 'Erlaubt',
+    ssoAccessDisabledLabel: 'Deaktiviert',
+    allowSSOAccess: 'SSO-Zugriff erlauben',
+    disableSSOAccess: 'SSO-Zugriff deaktivieren',
+    ssoRequirementLabel: 'SSO-Anforderung',
+    ssoRequirementRequired: 'Erforderlich',
+    ssoRequirementOptional: 'Optional',
+    requireSSO: 'SSO vorschreiben',
+    makeSSOOptional: 'SSO optional machen',
+    ssoAccessNoPasswordWarning:
+      'Für dieses Konto ist kein lokales Passwort eingerichtet. Der SSO-Zugriff kann erst nach Einrichtung eines Passworts deaktiviert werden.',
+    ssoAccess: 'Authentifizierung',
+    enableSSO: 'SSO erforderlich machen',
+    disableSSO: 'Passwortanmeldung erlauben',
+    ssoUpdateSuccess:
+      'Die Authentifizierungsmethode für {email} wurde erfolgreich geändert: {status}.',
+    ssoUpdateError:
+      'Die Authentifizierungsmethode konnte nicht aktualisiert werden.',
+    ssoDisableConfirm:
+      'Möchten Sie die Passwortanmeldung für {email} wirklich erlauben? Für dieses Konto ist dann keine SSO-Anmeldung mehr erforderlich.',
+    ssoRequired: 'SSO erforderlich',
+    passwordLoginAllowed: 'Passwortanmeldung erlaubt',
+
     active: 'Aktiv',
     disabled: 'Deaktiviert',
     allAccountStatuses: 'Alle Kontostatus',
@@ -176,17 +299,18 @@ export const adminUsersTranslations = {
     disableAccount: 'Deaktivieren',
     updating: 'Wird aktualisiert...',
     disableConfirm:
-      'M\u00f6chten Sie {email} wirklich deaktivieren? Der Benutzer verliert den Zugriff auf die Anwendung.',
+      'Möchten Sie {email} wirklich deaktivieren? Der Benutzer verliert den Zugriff auf die Anwendung.',
     accountStatusUpdateSuccess:
-      'Der Kontostatus von {email} wurde erfolgreich ge\u00e4ndert: {status}.',
+      'Der Kontostatus von {email} wurde erfolgreich geändert: {status}.',
     accountStatusUpdateError: 'Kontostatus konnte nicht aktualisiert werden.',
-    cannotChangeOwnStatus: 'Sie k\u00f6nnen Ihr eigenes Konto nicht deaktivieren.',
+    cannotChangeOwnStatus: 'Sie können Ihr eigenes Konto nicht deaktivieren.',
     actions: 'Aktionen',
     user: 'Benutzer',
     admin: 'Administrator',
     save: 'Speichern',
     saving: 'Wird gespeichert...',
     delete: 'Löschen',
+    deleting: 'Wird gelöscht...',
     loading: 'Benutzer werden geladen...',
     loadError: 'Benutzer konnten nicht geladen werden.',
     noUsers: 'Keine Benutzer gefunden.',
@@ -197,10 +321,11 @@ export const adminUsersTranslations = {
     noMatchingUsers: 'Keine passenden Benutzer gefunden.',
     clearFilters: 'Filter zurücksetzen',
     deleteConfirm:
-      'Möchten Sie {email} wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.',
+      'Möchten Sie das Konto von {email} wirklich dauerhaft löschen? Das GenAI Core-Benutzerkonto, die verknüpfte SSO-Identität, MFA-Einstellungen, Wiederherstellungscodes, Chatsitzungen, Nachrichten und privaten Dokumente werden entfernt. Das Keycloak-Konto des Benutzers wird NICHT gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.',
     deleteSuccess: '{email} wurde erfolgreich gelöscht.',
     deleteError: 'Benutzer konnte nicht gelöscht werden.',
-    roleUpdateSuccess: 'Die Rolle von {email} wurde erfolgreich auf {role} geändert.',
+    roleUpdateSuccess:
+      'Die Rolle von {email} wurde erfolgreich auf {role} geändert.',
     roleUpdateError: 'Benutzerrolle konnte nicht aktualisiert werden.',
     resetMFA: 'MFA zurücksetzen',
     mfaResetting: 'Wird zurückgesetzt...',
@@ -221,25 +346,58 @@ export const adminUsersTranslations = {
     statusCreated: 'Créé',
     statusFound: 'Trouvé',
     statusUpdated: 'Mis à jour',
-    accountStatus: '\u00c9tat du compte',
+    accountStatus: 'État du compte',
+
+    // External identity status
+    identityLinked: 'Identité liée',
+    identityNotLinked: 'Non liée',
+    identityLinkMissingWarning:
+      'Aucune identité SSO liée. Autorisez la connexion par mot de passe pour rétablir l’accès.',
+
+    // Authentication method
+    ssoAccessAllowedLabel: 'Autorisé',
+    ssoAccessDisabledLabel: 'Désactivé',
+    allowSSOAccess: 'Autoriser l’accès SSO',
+    disableSSOAccess: 'Désactiver l’accès SSO',
+    ssoRequirementLabel: 'Exigence SSO',
+    ssoRequirementRequired: 'Obligatoire',
+    ssoRequirementOptional: 'Facultatif',
+    requireSSO: 'Rendre le SSO obligatoire',
+    makeSSOOptional: 'Rendre le SSO facultatif',
+    ssoAccessNoPasswordWarning:
+      'Aucun mot de passe local n’est configuré pour ce compte. L’accès SSO ne peut pas être désactivé avant la configuration d’un mot de passe.',
+    ssoAccess: 'Authentification',
+    enableSSO: 'Exiger le SSO',
+    disableSSO: 'Autoriser la connexion par mot de passe',
+    ssoUpdateSuccess:
+      'La méthode d’authentification de {email} a été mise à jour : {status}.',
+    ssoUpdateError:
+      'Impossible de mettre à jour la méthode d’authentification.',
+    ssoDisableConfirm:
+      'Voulez-vous vraiment autoriser {email} à se connecter avec un mot de passe ? Le SSO ne sera plus obligatoire pour ce compte.',
+    ssoRequired: 'SSO obligatoire',
+    passwordLoginAllowed: 'Connexion par mot de passe autorisée',
+
     active: 'Actif',
-    disabled: 'D\u00e9sactiv\u00e9',
-    allAccountStatuses: 'Tous les \u00e9tats du compte',
+    disabled: 'Désactivé',
+    allAccountStatuses: 'Tous les états du compte',
     enableAccount: 'Activer',
-    disableAccount: 'D\u00e9sactiver',
-    updating: 'Mise \u00e0 jour...',
+    disableAccount: 'Désactiver',
+    updating: 'Mise à jour...',
     disableConfirm:
-      'Voulez-vous vraiment d\u00e9sactiver {email} ? Cet utilisateur perdra l\u2019acc\u00e8s \u00e0 l\u2019application.',
+      'Voulez-vous vraiment désactiver {email} ? Cet utilisateur perdra l’accès à l’application.',
     accountStatusUpdateSuccess:
-      'L\u2019\u00e9tat du compte de {email} a \u00e9t\u00e9 mis \u00e0 jour : {status}.',
-    accountStatusUpdateError: 'Impossible de mettre \u00e0 jour l\u2019\u00e9tat du compte.',
-    cannotChangeOwnStatus: 'Vous ne pouvez pas d\u00e9sactiver votre propre compte.',
+      'L’état du compte de {email} a été mis à jour : {status}.',
+    accountStatusUpdateError:
+      'Impossible de mettre à jour l’état du compte.',
+    cannotChangeOwnStatus: 'Vous ne pouvez pas désactiver votre propre compte.',
     actions: 'Actions',
     user: 'Utilisateur',
     admin: 'Administrateur',
     save: 'Enregistrer',
     saving: 'Enregistrement...',
     delete: 'Supprimer',
+    deleting: 'Suppression...',
     loading: 'Chargement des utilisateurs...',
     loadError: 'Impossible de charger les utilisateurs.',
     noUsers: 'Aucun utilisateur trouvé.',
@@ -250,11 +408,13 @@ export const adminUsersTranslations = {
     noMatchingUsers: 'Aucun utilisateur correspondant trouvé.',
     clearFilters: 'Effacer les filtres',
     deleteConfirm:
-      'Voulez-vous vraiment supprimer {email} ? Cette action est irréversible.',
+      'Voulez-vous vraiment supprimer définitivement le compte de {email} ? Le compte GenAI Core, l’identité SSO associée, les paramètres MFA, les codes de récupération, les sessions de chat, les messages et les documents privés seront supprimés. Le compte Keycloak de cet utilisateur ne sera PAS supprimé. Cette action est irréversible.',
     deleteSuccess: '{email} a été supprimé avec succès.',
     deleteError: 'Impossible de supprimer l’utilisateur.',
-    roleUpdateSuccess: 'Le rôle de {email} a été changé en {role} avec succès.',
-    roleUpdateError: 'Impossible de mettre à jour le rôle de l’utilisateur.',
+    roleUpdateSuccess:
+      'Le rôle de {email} a été changé en {role} avec succès.',
+    roleUpdateError:
+      'Impossible de mettre à jour le rôle de l’utilisateur.',
     resetMFA: 'Réinitialiser la MFA',
     mfaResetting: 'Réinitialisation...',
     mfaResetConfirm:
@@ -266,7 +426,8 @@ export const adminUsersTranslations = {
 
   ru: {
     title: 'Управление пользователями',
-    description: 'Управление зарегистрированными учетными записями и их ролями доступа.',
+    description:
+      'Управление зарегистрированными учетными записями и их ролями доступа.',
     name: 'Имя',
     email: 'Электронная почта',
     role: 'Роль',
@@ -274,25 +435,58 @@ export const adminUsersTranslations = {
     statusCreated: 'Создан',
     statusFound: 'Найден',
     statusUpdated: 'Обновлён',
-    accountStatus: '\u0421\u0442\u0430\u0442\u0443\u0441 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438',
-    active: '\u0410\u043a\u0442\u0438\u0432\u043d\u0430',
-    disabled: '\u041e\u0442\u043a\u043b\u044e\u0447\u0435\u043d\u0430',
-    allAccountStatuses: '\u0412\u0441\u0435 \u0441\u0442\u0430\u0442\u0443\u0441\u044b \u0443\u0447\u0451\u0442\u043d\u044b\u0445 \u0437\u0430\u043f\u0438\u0441\u0435\u0439',
-    enableAccount: '\u0412\u043a\u043b\u044e\u0447\u0438\u0442\u044c',
-    disableAccount: '\u041e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c',
-    updating: '\u041e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0435...',
+    accountStatus: 'Статус учётной записи',
+
+    // External identity status
+    identityLinked: 'Идентификатор связан',
+    identityNotLinked: 'Не связан',
+    identityLinkMissingWarning:
+      'Идентификатор SSO не связан. Разрешите вход по паролю, чтобы восстановить доступ.',
+
+    // Authentication method
+    ssoAccessAllowedLabel: 'Разрешён',
+    ssoAccessDisabledLabel: 'Отключён',
+    allowSSOAccess: 'Разрешить доступ через SSO',
+    disableSSOAccess: 'Отключить доступ через SSO',
+    ssoRequirementLabel: 'Требование SSO',
+    ssoRequirementRequired: 'Обязательно',
+    ssoRequirementOptional: 'Необязательно',
+    requireSSO: 'Сделать SSO обязательным',
+    makeSSOOptional: 'Сделать SSO необязательным',
+    ssoAccessNoPasswordWarning:
+      'Для этой учётной записи не настроен локальный пароль. Доступ через SSO нельзя отключить, пока не будет настроен пароль.',
+    ssoAccess: 'Способ аутентификации',
+    enableSSO: 'Обязательный вход через SSO',
+    disableSSO: 'Разрешить вход по паролю',
+    ssoUpdateSuccess:
+      'Способ аутентификации для {email} успешно обновлён: {status}.',
+    ssoUpdateError: 'Не удалось обновить способ аутентификации.',
+    ssoDisableConfirm:
+      'Вы действительно хотите разрешить {email} вход по паролю? Для этой учётной записи вход через SSO больше не будет обязательным.',
+    ssoRequired: 'Требуется вход через SSO',
+    passwordLoginAllowed: 'Вход по паролю разрешён',
+
+    active: 'Активна',
+    disabled: 'Отключена',
+    allAccountStatuses: 'Все статусы учётных записей',
+    enableAccount: 'Включить',
+    disableAccount: 'Отключить',
+    updating: 'Обновление...',
     disableConfirm:
-      '\u0412\u044b \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0442\u0435\u043b\u044c\u043d\u043e \u0445\u043e\u0442\u0438\u0442\u0435 \u043e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c {email}? \u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u043f\u043e\u0442\u0435\u0440\u044f\u0435\u0442 \u0434\u043e\u0441\u0442\u0443\u043f \u043a \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044e.',
+      'Вы действительно хотите отключить {email}? Пользователь потеряет доступ к приложению.',
     accountStatusUpdateSuccess:
-      '\u0421\u0442\u0430\u0442\u0443\u0441 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438 {email} \u043e\u0431\u043d\u043e\u0432\u043b\u0451\u043d: {status}.',
-    accountStatusUpdateError: '\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u043e\u0431\u043d\u043e\u0432\u0438\u0442\u044c \u0441\u0442\u0430\u0442\u0443\u0441 \u0443\u0447\u0451\u0442\u043d\u043e\u0439 \u0437\u0430\u043f\u0438\u0441\u0438.',
-    cannotChangeOwnStatus: '\u041d\u0435\u043b\u044c\u0437\u044f \u043e\u0442\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0441\u043e\u0431\u0441\u0442\u0432\u0435\u043d\u043d\u0443\u044e \u0443\u0447\u0451\u0442\u043d\u0443\u044e \u0437\u0430\u043f\u0438\u0441\u044c.',
+      'Статус учётной записи {email} обновлён: {status}.',
+    accountStatusUpdateError:
+      'Не удалось обновить статус учётной записи.',
+    cannotChangeOwnStatus:
+      'Нельзя отключить собственную учётную запись.',
     actions: 'Действия',
     user: 'Пользователь',
     admin: 'Администратор',
     save: 'Сохранить',
     saving: 'Сохранение...',
     delete: 'Удалить',
+    deleting: 'Удаление...',
     loading: 'Загрузка пользователей...',
     loadError: 'Не удалось загрузить пользователей.',
     noUsers: 'Пользователи не найдены.',
@@ -303,10 +497,11 @@ export const adminUsersTranslations = {
     noMatchingUsers: 'Подходящие пользователи не найдены.',
     clearFilters: 'Сбросить фильтры',
     deleteConfirm:
-      'Вы действительно хотите удалить {email}? Это действие нельзя отменить.',
+      'Вы действительно хотите навсегда удалить учётную запись пользователя {email}? Учётная запись GenAI Core, связанная идентификация SSO, настройки MFA, резервные коды, сеансы чата, сообщения и личные документы будут удалены. Учётная запись пользователя в Keycloak НЕ будет удалена. Это действие нельзя отменить.',
     deleteSuccess: '{email} успешно удален.',
     deleteError: 'Не удалось удалить пользователя.',
-    roleUpdateSuccess: 'Роль пользователя {email} успешно изменена на {role}.',
+    roleUpdateSuccess:
+      'Роль пользователя {email} успешно изменена на {role}.',
     roleUpdateError: 'Не удалось обновить роль пользователя.',
     resetMFA: 'Сбросить MFA',
     mfaResetting: 'Сброс...',

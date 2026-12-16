@@ -46,6 +46,13 @@ class UserService(IUserService):
             last_name=user.last_name,
             role=user.role.name,
             is_active=user.is_active,
+            sso_access_allowed=user.sso_access_allowed,
+            sso_required=user.sso_required,
+            password_configured=bool(user.password_hash),
+            identity_linked=any(
+                identity.issuer and identity.subject
+                for identity in user.external_identities
+            ),
             mfa_enabled=mfa_enabled,
             status=response_status
         )
@@ -220,6 +227,68 @@ class UserService(IUserService):
             "updated"
         )
 
+    async def update_user_sso(
+        self,
+        user_id: UUID,
+        sso_access_allowed: bool,
+        sso_required: bool,
+    ) -> UserResponse:
+
+        user = await self.repository.get_by_id(user_id)
+
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User not found."
+            )
+
+        # SSO cannot be mandatory unless SSO access is allowed.
+        if sso_required and not sso_access_allowed:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="SSO cannot be required when SSO access is disabled."
+            )
+
+        # Enabling SSO access requires a complete linked identity.
+        if sso_access_allowed and not any(
+            identity.issuer and identity.subject
+            for identity in user.external_identities
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot enable SSO access because this user does not have a linked identity."
+            )
+
+        # Do not remove the user's only usable authentication method.
+        if not sso_access_allowed and not user.password_hash:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot disable SSO access because this account has no local password configured."
+            )
+
+        if (
+            user.sso_access_allowed == sso_access_allowed
+            and user.sso_required == sso_required
+        ):
+            return await self._build_user_response(
+                user,
+                "unchanged"
+            )
+
+        # Update both policy settings together.
+        # Keep the linked external identity intact.
+        user.sso_access_allowed = sso_access_allowed
+        user.sso_required = sso_required
+
+        await self.repository.update(user)
+
+        user = await self.repository.get_by_id(user_id)
+
+        return await self._build_user_response(
+            user,
+            "updated"
+        )
+
     async def update_user_status(
         self,
         user_id: UUID,
@@ -337,8 +406,17 @@ class UserService(IUserService):
 
             user.last_name = last_name.strip()
 
-        # Preserve existing password-update functionality.
+        # Password changes are not permitted for SSO-only accounts.
         if "password" in updates:
+
+            if user.sso_required or not user.password_hash:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=(
+                        "Password changes are unavailable because "
+                        "this account does not have an eligible local password."
+                    )
+                )
 
             password = updates["password"]
 
@@ -386,24 +464,35 @@ class UserService(IUserService):
                     detail="Cannot delete the last administrator."
                 )
 
+        # Step 1: Delete database records first.
+        # The repository handles the transaction and rollback.
         try:
 
-            # 1. Delete the user's private document store.
-            self.document_manager.delete_user_store(email)
-
-            # 2. Delete database records.
             await self.repository.delete(user)
 
         except Exception:
 
             logger.exception(
-                "Account deletion failed for user: %s",
+                "Database account deletion failed for user: %s",
                 email
             )
 
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Account deletion failed."
+            )
+
+        # Step 2: Clean up the private document store.
+        # Database deletion has already committed successfully.
+        try:
+
+            self.document_manager.delete_user_store(email)
+
+        except Exception:
+
+            logger.exception(
+                "Account deleted, but private document cleanup failed for: %s",
+                email
             )
 
         return DeleteUserResponse(
@@ -446,24 +535,33 @@ class UserService(IUserService):
 
         email = user.email
 
+        # 4. Delete database records first.
         try:
 
-            # 4. Delete the user's private document store.
-            self.document_manager.delete_user_store(email)
-
-            # 5. Delete database records.
             await self.repository.delete(user)
 
         except Exception:
 
             logger.exception(
-                "Account deletion failed for user: %s",
+                "Database account deletion failed for user: %s",
                 email
             )
 
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail="Account deletion failed."
+            )
+
+        # 5. Clean up the private document store.
+        try:
+
+            self.document_manager.delete_user_store(email)
+
+        except Exception:
+
+            logger.exception(
+                "Account deleted, but private document cleanup failed for: %s",
+                email
             )
 
         return DeleteUserResponse(

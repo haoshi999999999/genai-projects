@@ -46,10 +46,14 @@ def create_sso_router(
             settings=settings,
         )
 
-    @router.get("/login")
-    async def sso_login(
+    # ---------------------------------------------------------
+    # NEW: Shared SSO login handler
+    # ---------------------------------------------------------
+
+    async def _start_sso_login(
         request: Request,
-        db: AsyncSession = Depends(get_db_dependency),
+        db: AsyncSession,
+        force_reauthentication: bool = False,
     ):
         service = get_service(db)
         browser_binding = generate_random_token()
@@ -57,6 +61,7 @@ def create_sso_router(
         try:
             authorization_url = await service.begin_login(
                 browser_binding=browser_binding,
+                force_reauthentication=force_reauthentication,
             )
         except SSOAuthenticationError as exc:
             logger.warning("Unable to start SSO login.")
@@ -84,6 +89,25 @@ def create_sso_router(
         response.headers["Pragma"] = "no-cache"
 
         return response
+
+    # ---------------------------------------------------------
+    # UPDATED: Normal SSO login
+    # ---------------------------------------------------------
+
+    @router.get("/login")
+    async def sso_login(
+        request: Request,
+        db: AsyncSession = Depends(get_db_dependency),
+    ):
+        return await _start_sso_login(
+            request=request,
+            db=db,
+            force_reauthentication=True,
+        )
+
+    # ---------------------------------------------------------
+    # Existing SSO callback
+    # ---------------------------------------------------------
 
     @router.get("/callback")
     async def sso_callback(
@@ -146,7 +170,7 @@ def create_sso_router(
                 browser_binding=browser_binding,
             )
 
-        except SSOAuthenticationError as exc:
+        except SSOAuthenticationError:
             logger.warning("SSO callback authentication failed.")
             redirect_url = _append_query(
                 settings.frontend_callback_url,
@@ -195,6 +219,10 @@ def create_sso_router(
         response.headers["Referrer-Policy"] = "no-referrer"
 
         return response
+
+    # ---------------------------------------------------------
+    # Existing SSO exchange endpoint
+    # ---------------------------------------------------------
 
     @router.post(
         "/exchange",

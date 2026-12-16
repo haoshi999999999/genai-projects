@@ -7,6 +7,8 @@ import {
   deleteUser,
   resetUserMFA,
   updateUserStatus,
+  updateUserSSO,
+  createPasswordSetupLink,
   type UserResponse,
 } from '../services/api'
 
@@ -16,6 +18,7 @@ import './AdminUsersPage.css'
 
 import { getSavedLanguage } from '../i18n/language'
 import { adminUsersTranslations } from '../i18n/adminUsersTranslations'
+import { passwordSetupTranslations } from '../i18n/passwordSetupTranslations'
 
 
 function AdminUsersPage() {
@@ -47,12 +50,23 @@ function AdminUsersPage() {
   const [savingUserId, setSavingUserId] = useState<string | null>(null)
   const [resettingUserId, setResettingUserId] = useState<string | null>(null)
   const [updatingStatusUserId, setUpdatingStatusUserId] = useState<string | null>(null)
+  const [updatingSSOUserId, setUpdatingSSOUserId] = useState<string | null>(null)
+  const [deletingUserId, setDeletingUserId] = useState<string | null>(null)
+  const [creatingPasswordSetupUserId, setCreatingPasswordSetupUserId] = useState<string | null>(null)
+  const [passwordSetupLinks, setPasswordSetupLinks] = useState<
+    Record<string, { url: string; expiresAt: string }>
+  >({})
+  const [copiedPasswordSetupUserId, setCopiedPasswordSetupUserId] = useState<string | null>(null)
 
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
   const language = getSavedLanguage()
   const t = adminUsersTranslations[language]
+  const passwordSetupT = passwordSetupTranslations[language] ?? passwordSetupTranslations.en
+
+  // Indicates whether any account deletion is in progress.
+  const isDeletingUser = deletingUserId !== null
 
   // Load all users and identify the authenticated administrator
   useEffect(() => {
@@ -208,8 +222,138 @@ function AdminUsersPage() {
     }
   }
 
+  // Update SSO access and SSO requirement independently.
+  const handleUpdateUserSSO = async (
+    user: UserResponse,
+    ssoAccessAllowed: boolean,
+    ssoRequired: boolean
+  ) => {
+    if (ssoAccessAllowed && !user.identity_linked) {
+      setError(t.identityLinkMissingWarning)
+      return
+    }
+
+    if (ssoRequired && !ssoAccessAllowed) {
+      return
+    }
+
+    if (!ssoAccessAllowed && !user.password_configured) {
+      setError(t.ssoAccessNoPasswordWarning)
+      return
+    }
+
+    if (user.sso_access_allowed && !ssoAccessAllowed) {
+      const confirmed = window.confirm(
+        t.ssoDisableConfirm.replace('{email}', user.email)
+      )
+
+      if (!confirmed) {
+        return
+      }
+    }
+
+    try {
+      setUpdatingSSOUserId(user.user_id)
+      setError(null)
+      setSuccess(null)
+
+      const updatedUser = await updateUserSSO(
+        user.user_id,
+        ssoAccessAllowed,
+        ssoRequired
+      )
+
+      setUsers((previous) =>
+        previous.map((item) =>
+          item.user_id === updatedUser.user_id
+            ? updatedUser
+            : item
+        )
+      )
+
+      setSuccess(
+        t.ssoUpdateSuccess
+          .replace('{email}', updatedUser.email)
+          .replace(
+            '{status}',
+            `${updatedUser.sso_access_allowed
+              ? t.ssoAccessAllowedLabel
+              : t.ssoAccessDisabledLabel}; ${
+              updatedUser.sso_required
+                ? t.ssoRequirementRequired
+                : t.ssoRequirementOptional
+            }`
+          )
+      )
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : t.ssoUpdateError
+      )
+    } finally {
+      setUpdatingSSOUserId(null)
+    }
+  }
+
+  // Generate a one-time password setup link for an account without a password.
+  const handleCreatePasswordSetupLink = async (user: UserResponse) => {
+    if (!user.is_active || user.password_configured) {
+      return
+    }
+
+    if (
+      passwordSetupLinks[user.user_id] &&
+      !window.confirm(passwordSetupT.adminReplaceConfirm)
+    ) {
+      return
+    }
+
+    setCreatingPasswordSetupUserId(user.user_id)
+    setError(null)
+    setSuccess(null)
+
+    try {
+      const result = await createPasswordSetupLink(user.user_id)
+      setPasswordSetupLinks((current) => ({
+        ...current,
+        [user.user_id]: {
+          url: result.setup_url,
+          expiresAt: result.expires_at,
+        },
+      }))
+      setCopiedPasswordSetupUserId(null)
+      setSuccess(`${passwordSetupT.adminSetUp}: ${user.email}`)
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : passwordSetupT.adminGenerateError
+      )
+    } finally {
+      setCreatingPasswordSetupUserId(null)
+    }
+  }
+
+  const handleCopyPasswordSetupLink = async (userId: string) => {
+    const setupLink = passwordSetupLinks[userId]
+    if (!setupLink) return
+
+    try {
+      await navigator.clipboard.writeText(setupLink.url)
+      setCopiedPasswordSetupUserId(userId)
+    } catch {
+      setError(passwordSetupT.adminCopyError)
+    }
+  }
+
   // Delete a user account
   const handleDeleteUser = async (user: UserResponse) => {
+    // Prevent concurrent account deletions.
+    if (deletingUserId !== null) {
+      return
+    }
+
     const confirmed = window.confirm(
       t.deleteConfirm.replace('{email}', user.email)
     )
@@ -219,15 +363,18 @@ function AdminUsersPage() {
     }
 
     try {
+      setDeletingUserId(user.user_id)
       setError(null)
       setSuccess(null)
 
       await deleteUser(user.user_id)
 
+      // Remove the deleted user from the displayed list.
       setUsers((previous) =>
         previous.filter((item) => item.user_id !== user.user_id)
       )
 
+      // Remove the deleted user's pending role change.
       setRoleChanges((previous) => {
         const updated = { ...previous }
         delete updated[user.user_id]
@@ -244,6 +391,8 @@ function AdminUsersPage() {
           ? err.message
           : t.deleteError
       )
+    } finally {
+      setDeletingUserId(null)
     }
   }
 
@@ -385,6 +534,8 @@ function AdminUsersPage() {
                   <th>{t.role}</th>
                   <th>{t.status}</th>
                   <th>{t.accountStatus}</th>
+                  <th>{t.identityLinked}</th>
+                  <th>{t.ssoAccess}</th>
                   <th>{t.actions}</th>
                 </tr>
 
@@ -470,6 +621,13 @@ function AdminUsersPage() {
                     </select>
                   </th>
 
+                  {/* No identity-link filter */}
+                  <th></th>
+
+                  {/* No authentication filter */}
+                  <th></th>
+
+                  {/* No actions filter */}
                   <th></th>
                 </tr>
               </thead>
@@ -484,6 +642,9 @@ function AdminUsersPage() {
                   const isResetting = resettingUserId === user.user_id
                   const isUpdatingStatus =
                     updatingStatusUserId === user.user_id
+                  const isUpdatingSSO =
+                    updatingSSOUserId === user.user_id
+                  const isDeleting = deletingUserId === user.user_id
 
                   const isCurrentUser =
                     user.user_id === currentUserId
@@ -508,7 +669,11 @@ function AdminUsersPage() {
                             )
                           }
                           disabled={
-                            isSaving || isResetting || isUpdatingStatus
+                            isDeletingUser ||
+                            isSaving ||
+                            isResetting ||
+                            isUpdatingStatus ||
+                            isUpdatingSSO
                           }
                         >
                           <option value="user">{t.user}</option>
@@ -528,18 +693,135 @@ function AdminUsersPage() {
                         {user.is_active ? t.active : t.disabled}
                       </td>
 
+                      {/* External identity link status */}
+                      <td>
+                        {user.identity_linked ? (
+                          <span className="identity-linked">
+                            {t.identityLinked}
+                          </span>
+                        ) : (
+                          <span className="identity-not-linked">
+                            {t.identityNotLinked}
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Independent SSO access and requirement controls */}
+                      <td>
+                        <div className="admin-user-sso">
+                          <div>
+                            <strong>{t.ssoAccess}</strong>
+                            <div>
+                              {user.sso_access_allowed
+                                ? t.ssoAccessAllowedLabel
+                                : t.ssoAccessDisabledLabel}
+                            </div>
+
+                            {!user.identity_linked && user.sso_access_allowed && (
+                              <span className="sso-warning">
+                                {t.identityLinkMissingWarning}
+                              </span>
+                            )}
+
+                            {!user.password_configured && user.sso_access_allowed && (
+                              <span className="sso-warning">
+                                {t.ssoAccessNoPasswordWarning}
+                              </span>
+                            )}
+
+                            <button
+                              type="button"
+                              className={
+                                user.sso_access_allowed
+                                  ? 'btn-allow-password'
+                                  : 'btn-require-sso'
+                              }
+                              onClick={() =>
+                                void handleUpdateUserSSO(
+                                  user,
+                                  !user.sso_access_allowed,
+                                  user.sso_access_allowed
+                                    ? false
+                                    : user.sso_required
+                                )
+                              }
+                              disabled={
+                                isDeletingUser ||
+                                isUpdatingSSO ||
+                                isSaving ||
+                                isUpdatingStatus ||
+                                (!user.sso_access_allowed && !user.identity_linked) ||
+                                (user.sso_access_allowed && !user.password_configured)
+                              }
+                            >
+                              {isUpdatingSSO
+                                ? t.updating
+                                : user.sso_access_allowed
+                                  ? t.disableSSOAccess
+                                  : t.allowSSOAccess}
+                            </button>
+                          </div>
+
+                          <div>
+                            <strong>{t.ssoRequirementLabel}</strong>
+                            <div>
+                              {user.sso_required
+                                ? t.ssoRequirementRequired
+                                : t.ssoRequirementOptional}
+                            </div>
+
+                            <button
+                              type="button"
+                              className={
+                                user.sso_required
+                                  ? 'btn-allow-password'
+                                  : 'btn-require-sso'
+                              }
+                              onClick={() =>
+                                void handleUpdateUserSSO(
+                                  user,
+                                  user.sso_access_allowed,
+                                  !user.sso_required
+                                )
+                              }
+                              disabled={
+                                isDeletingUser ||
+                                isUpdatingSSO ||
+                                isSaving ||
+                                isUpdatingStatus ||
+                                !user.sso_access_allowed
+                              }
+                            >
+                              {isUpdatingSSO
+                                ? t.updating
+                                : user.sso_required
+                                  ? t.makeSSOOptional
+                                  : t.requireSSO}
+                            </button>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* User actions */}
                       <td>
                         <div className="admin-user-actions">
 
                           {/* Enable / Disable account */}
                           <button
                             type="button"
+                            className={
+                              user.is_active
+                                ? 'btn-disable'
+                                : 'btn-enable'
+                            }
                             onClick={() => void handleUpdateAccountStatus(user)}
                             disabled={
+                              isDeletingUser ||
                               isCurrentUser ||
                               isUpdatingStatus ||
                               isSaving ||
-                              isResetting
+                              isResetting ||
+                              isUpdatingSSO
                             }
                             title={
                               isCurrentUser
@@ -557,27 +839,53 @@ function AdminUsersPage() {
                           {/* Save role */}
                           <button
                             type="button"
+                            className="btn-save"
                             onClick={() => void handleSaveRole(user)}
                             disabled={
+                              isDeletingUser ||
                               !roleChanged ||
                               isSaving ||
                               isResetting ||
-                              isUpdatingStatus
+                              isUpdatingStatus ||
+                              isUpdatingSSO
                             }
                           >
                             {isSaving ? t.saving : t.save}
                           </button>
 
+                          {!user.password_configured && (
+                            <button
+                              type="button"
+                              className="btn-password-setup"
+                              onClick={() => void handleCreatePasswordSetupLink(user)}
+                              disabled={
+                                !user.is_active ||
+                                creatingPasswordSetupUserId !== null ||
+                                isDeleting
+                              }
+                              title={!user.is_active ? passwordSetupT.adminInactive : undefined}
+                            >
+                              {creatingPasswordSetupUserId === user.user_id
+                                ? passwordSetupT.adminGenerating
+                                : passwordSetupLinks[user.user_id]
+                                  ? passwordSetupT.adminGenerateAgain
+                                  : passwordSetupT.adminSetUp}
+                            </button>
+                          )}
+
                           {/* Reset MFA */}
                           <button
                             type="button"
+                            className="btn-reset-mfa"
                             onClick={() => void handleResetMFA(user)}
                             disabled={
+                              isDeletingUser ||
                               !user.mfa_enabled ||
                               isCurrentUser ||
                               isResetting ||
                               isSaving ||
-                              isUpdatingStatus
+                              isUpdatingStatus ||
+                              isUpdatingSSO
                             }
                             title={
                               !user.mfa_enabled
@@ -595,18 +903,53 @@ function AdminUsersPage() {
                           {/* Delete user */}
                           <button
                             type="button"
+                            className="btn-delete"
                             onClick={() => void handleDeleteUser(user)}
                             disabled={
                               isCurrentUser ||
                               isSaving ||
                               isResetting ||
-                              isUpdatingStatus
+                              isUpdatingStatus ||
+                              isUpdatingSSO ||
+                              isDeletingUser
                             }
                           >
-                            {t.delete}
+                            {isDeleting
+                              ? t.deleting
+                              : t.delete}
                           </button>
 
                         </div>
+
+                        {passwordSetupLinks[user.user_id] && (
+                          <div className="password-setup-link-panel">
+                            <label>
+                              {passwordSetupT.adminSetUp}
+                              <input
+                                type="text"
+                                readOnly
+                                value={passwordSetupLinks[user.user_id].url}
+                                onFocus={(event) => event.currentTarget.select()}
+                                aria-label={passwordSetupT.adminSetUp}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyPasswordSetupLink(user.user_id)}
+                            >
+                              {copiedPasswordSetupUserId === user.user_id
+                                ? passwordSetupT.adminCopied
+                                : passwordSetupT.adminCopy}
+                            </button>
+                            <small>
+                              {passwordSetupT.adminExpires}{' '}
+                              {new Date(
+                                passwordSetupLinks[user.user_id].expiresAt
+                              ).toLocaleString()}
+                            </small>
+                            <small>{passwordSetupT.adminLinkWarning}</small>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   )

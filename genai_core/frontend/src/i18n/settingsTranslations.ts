@@ -56,7 +56,8 @@ export const settingsTranslations = {
       'Recovery codes let you sign in if you cannot access your authenticator app. Each code can only be used once.',
     generateRecoveryCodes: 'Generate Recovery Codes',
     regenerateRecoveryCodes: 'Regenerate Recovery Codes',
-    confirmRegenerateRecoveryCodes: 'Regenerating recovery codes will invalidate all previously generated codes. Continue?',
+    confirmRegenerateRecoveryCodes:
+      'Regenerating recovery codes will invalidate all previously generated codes. Continue?',
     saveRecoveryCodes:
       'Save these codes somewhere safe. They will only be displayed once.',
     copyRecoveryCodes: 'Copy Recovery Codes',
@@ -65,12 +66,13 @@ export const settingsTranslations = {
     mfaError: 'Unable to update MFA settings.',
     invalidCode: 'Please enter a valid 6-digit code.',
 
+    // Account deletion
     dangerSection: 'Danger Zone',
     dangerDescription:
       'Deleting your account permanently removes your account and associated data. This action cannot be undone.',
     deleteAccount: 'Delete Account',
     deleteConfirm:
-      'Are you sure you want to permanently delete your account? This action cannot be undone.',
+      'Are you sure you want to permanently delete your GenAI Core account? Your linked SSO identity, MFA settings, recovery codes, chat sessions, messages, and private documents will also be removed from GenAI Core. Your Keycloak account will NOT be deleted. This action cannot be undone.',
     deleting: 'Deleting...',
     deleteError: 'Failed to delete account.',
   },
@@ -127,7 +129,8 @@ export const settingsTranslations = {
       '如果无法访问身份验证器应用，可以使用恢复代码登录。每个代码只能使用一次。',
     generateRecoveryCodes: '生成恢复代码',
     regenerateRecoveryCodes: '重新生成恢复代码',
-    confirmRegenerateRecoveryCodes: '重新生成恢复代码将使之前生成的所有恢复代码失效。是否继续？',
+    confirmRegenerateRecoveryCodes:
+      '重新生成恢复代码将使之前生成的所有恢复代码失效。是否继续？',
     saveRecoveryCodes:
       '请将这些代码保存在安全的位置。它们只会显示一次。',
     copyRecoveryCodes: '复制恢复代码',
@@ -136,11 +139,13 @@ export const settingsTranslations = {
     mfaError: '无法更新多重身份验证设置。',
     invalidCode: '请输入有效的六位数代码。',
 
+    // Account deletion
     dangerSection: '危险操作',
     dangerDescription:
       '删除账户将永久删除您的账户及相关数据。此操作无法撤销。',
     deleteAccount: '删除账户',
-    deleteConfirm: '确定要永久删除您的账户吗？此操作无法撤销。',
+    deleteConfirm:
+      '确定要永久删除您的 GenAI Core 账户吗？您的关联 SSO 身份、多重身份验证设置、恢复代码、聊天会话、消息和私人文档也将从 GenAI Core 中删除。您的 Keycloak 账户不会被删除。此操作无法撤销。',
     deleting: '正在删除...',
     deleteError: '账户删除失败。',
   },
@@ -197,7 +202,8 @@ export const settingsTranslations = {
       '如果無法使用驗證器應用程式，可以使用復原代碼登入。每組代碼只能使用一次。',
     generateRecoveryCodes: '產生復原代碼',
     regenerateRecoveryCodes: '重新產生復原代碼',
-    confirmRegenerateRecoveryCodes: '重新產生復原碼將使先前產生的所有復原碼失效。是否繼續？',
+    confirmRegenerateRecoveryCodes:
+      '重新產生復原碼將使先前產生的所有復原碼失效。是否繼續？',
     saveRecoveryCodes:
       '請將這些代碼保存在安全的位置。它們只會顯示一次。',
     copyRecoveryCodes: '複製復原代碼',
@@ -206,11 +212,13 @@ export const settingsTranslations = {
     mfaError: '無法更新多重身分驗證設定。',
     invalidCode: '請輸入有效的六位數代碼。',
 
+    // Account deletion
     dangerSection: '危險操作',
     dangerDescription:
       '刪除帳戶將永久刪除您的帳戶及相關資料。此操作無法復原。',
     deleteAccount: '刪除帳戶',
-    deleteConfirm: '確定要永久刪除您的帳戶嗎？此操作無法復原。',
+    deleteConfirm:
+      '確定要永久刪除您的 GenAI Core 帳戶嗎？您的關聯 SSO 身分、多重身分驗證設定、復原代碼、聊天工作階段、訊息及私人文件也將從 GenAI Core 中刪除。您的 Keycloak 帳戶不會被刪除。此操作無法復原。',
     deleting: '正在刪除...',
     deleteError: '帳戶刪除失敗。',
   },
@@ -270,7 +278,8 @@ export const settingsTranslations = {
       'Mit Wiederherstellungscodes können Sie sich anmelden, wenn Sie keinen Zugriff auf Ihre Authenticator-App haben. Jeder Code kann nur einmal verwendet werden.',
     generateRecoveryCodes: 'Wiederherstellungscodes erstellen',
     regenerateRecoveryCodes: 'Wiederherstellungscodes neu erstellen',
-    confirmRegenerateRecoveryCodes: 'Beim erneuten Generieren werden alle zuvor generierten Wiederherstellungscodes ungültig. Möchten Sie fortfahren?',
+    confirmRegenerateRecoveryCodes:
+      'Beim erneuten Generieren werden alle zuvor generierten Wiederherstellungscodes ungültig. Möchten Sie fortfahren?',
     saveRecoveryCodes:
       'Bewahren Sie diese Codes an einem sicheren Ort auf. Sie werden nur einmal angezeigt.',
     copyRecoveryCodes: 'Wiederherstellungscodes kopieren',
@@ -279,12 +288,13 @@ export const settingsTranslations = {
     mfaError: 'MFA-Einstellungen konnten nicht aktualisiert werden.',
     invalidCode: 'Bitte geben Sie einen gültigen sechsstelligen Code ein.',
 
+    // Account deletion
     dangerSection: 'Gefahrenzone',
     dangerDescription:
       'Durch das Löschen Ihres Kontos werden Ihr Konto und die zugehörigen Daten dauerhaft entfernt. Diese Aktion kann nicht rückgängig gemacht werden.',
     deleteAccount: 'Konto löschen',
     deleteConfirm:
-      'Möchten Sie Ihr Konto wirklich dauerhaft löschen? Diese Aktion kann nicht rückgängig gemacht werden.',
+      'Möchten Sie Ihr GenAI Core-Konto wirklich dauerhaft löschen? Ihre verknüpfte SSO-Identität, MFA-Einstellungen, Wiederherstellungscodes, Chatsitzungen, Nachrichten und privaten Dokumente werden ebenfalls aus GenAI Core entfernt. Ihr Keycloak-Konto wird NICHT gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.',
     deleting: 'Wird gelöscht...',
     deleteError: 'Konto konnte nicht gelöscht werden.',
   },
@@ -344,7 +354,8 @@ export const settingsTranslations = {
       'Les codes de récupération vous permettent de vous connecter si vous ne pouvez pas accéder à votre application d’authentification. Chaque code ne peut être utilisé qu’une seule fois.',
     generateRecoveryCodes: 'Générer des codes de récupération',
     regenerateRecoveryCodes: 'Régénérer les codes de récupération',
-    confirmRegenerateRecoveryCodes: 'La régénération des codes de récupération invalidera tous les codes précédemment générés. Voulez-vous continuer ?',
+    confirmRegenerateRecoveryCodes:
+      'La régénération des codes de récupération invalidera tous les codes précédemment générés. Voulez-vous continuer ?',
     saveRecoveryCodes:
       'Conservez ces codes dans un endroit sûr. Ils ne seront affichés qu’une seule fois.',
     copyRecoveryCodes: 'Copier les codes de récupération',
@@ -353,12 +364,13 @@ export const settingsTranslations = {
     mfaError: 'Impossible de mettre à jour les paramètres MFA.',
     invalidCode: 'Veuillez saisir un code valide à six chiffres.',
 
+    // Account deletion
     dangerSection: 'Zone de danger',
     dangerDescription:
       'La suppression de votre compte effacera définitivement votre compte et les données associées. Cette action est irréversible.',
     deleteAccount: 'Supprimer le compte',
     deleteConfirm:
-      'Voulez-vous vraiment supprimer définitivement votre compte ? Cette action est irréversible.',
+      'Voulez-vous vraiment supprimer définitivement votre compte GenAI Core ? Votre identité SSO associée, vos paramètres MFA, vos codes de récupération, vos sessions de chat, vos messages et vos documents privés seront également supprimés de GenAI Core. Votre compte Keycloak ne sera PAS supprimé. Cette action est irréversible.',
     deleting: 'Suppression...',
     deleteError: 'Impossible de supprimer le compte.',
   },
@@ -418,7 +430,8 @@ export const settingsTranslations = {
       'Коды восстановления позволяют войти в аккаунт, если приложение-аутентификатор недоступно. Каждый код можно использовать только один раз.',
     generateRecoveryCodes: 'Создать коды восстановления',
     regenerateRecoveryCodes: 'Создать новые коды восстановления',
-    confirmRegenerateRecoveryCodes: 'При повторной генерации все ранее созданные резервные коды станут недействительными. Продолжить?',
+    confirmRegenerateRecoveryCodes:
+      'При повторной генерации все ранее созданные резервные коды станут недействительными. Продолжить?',
     saveRecoveryCodes:
       'Сохраните эти коды в безопасном месте. Они будут показаны только один раз.',
     copyRecoveryCodes: 'Копировать коды восстановления',
@@ -427,12 +440,13 @@ export const settingsTranslations = {
     mfaError: 'Не удалось обновить настройки MFA.',
     invalidCode: 'Введите корректный шестизначный код.',
 
+    // Account deletion
     dangerSection: 'Опасная зона',
     dangerDescription:
       'Удаление аккаунта навсегда удалит вашу учётную запись и связанные с ней данные. Это действие нельзя отменить.',
     deleteAccount: 'Удалить аккаунт',
     deleteConfirm:
-      'Вы действительно хотите навсегда удалить аккаунт? Это действие нельзя отменить.',
+      'Вы действительно хотите навсегда удалить свою учётную запись GenAI Core? Связанная идентификация SSO, настройки MFA, резервные коды, сеансы чата, сообщения и личные документы также будут удалены из GenAI Core. Ваша учётная запись Keycloak НЕ будет удалена. Это действие нельзя отменить.',
     deleting: 'Удаление...',
     deleteError: 'Не удалось удалить аккаунт.',
   },

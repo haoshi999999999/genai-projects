@@ -1,4 +1,4 @@
-from sqlalchemy import select, delete, func
+﻿from sqlalchemy import select, delete, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -13,7 +13,8 @@ class UserRepository:
     async def get_by_email(self, email: str):
         result = await self.db.execute(
             select(User)
-            .options(selectinload(User.role))
+            .options(selectinload(User.role),
+                     selectinload(User.external_identities))
             .where(User.email == email)
         )
 
@@ -22,7 +23,8 @@ class UserRepository:
     async def get_by_id(self, user_id):
         result = await self.db.execute(
             select(User)
-            .options(selectinload(User.role))
+            .options(selectinload(User.role),
+                     selectinload(User.external_identities))
             .where(User.user_id == user_id)
         )
 
@@ -31,7 +33,8 @@ class UserRepository:
     async def list_all(self):
         result = await self.db.execute(
             select(User)
-            .options(selectinload(User.role))
+            .options(selectinload(User.role),
+                     selectinload(User.external_identities))
             .order_by(User.email)
         )
 

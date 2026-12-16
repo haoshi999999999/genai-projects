@@ -45,6 +45,12 @@ export type LoginResponse =
   | LoginAccessTokenResponse
   | MFAChallengeResponse
 
+export interface LoginPolicyResponse {
+  sso_required: boolean
+  sso_available: boolean
+  password_available: boolean
+}
+
 // Request to complete MFA login
 export interface MFALoginRequest {
   challenge_token: string
@@ -124,6 +130,10 @@ export interface UserResponse {
   status: string
   is_active: boolean
   mfa_enabled: boolean
+  sso_access_allowed: boolean
+  sso_required: boolean
+  password_configured: boolean
+  identity_linked: boolean
 }
 
 export interface UpdateUserRequest {
@@ -145,6 +155,15 @@ export interface UpdateUserRoleRequest {
 // Admin user management response
 export interface AdminUserListResponse extends Array<UserResponse> {}
 
+
+export interface PasswordSetupLinkResponse {
+  setup_url: string
+  expires_at: string
+}
+
+export interface PasswordSetupCompleteResponse {
+  message: string
+}
 
 // ==================================================
 // Multi-Factor Authentication Interfaces
@@ -284,6 +303,29 @@ export async function loginUser(
   return data
 }
 
+// Look up the authentication policy before displaying login options.
+export async function getLoginPolicy(
+  email: string
+): Promise<LoginPolicyResponse> {
+
+  const response = await fetch(
+    `${API_BASE_URL}/auth/login-policy`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email }),
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error('Unable to determine login options.')
+  }
+
+  return response.json()
+}
+
 // Complete MFA login using an authenticator or recovery code
 export async function loginMFA(
   request: MFALoginRequest
@@ -318,9 +360,13 @@ export async function loginMFA(
 export const isSSOEnabled =
   import.meta.env.VITE_SSO_ENABLED === 'true'
 
-// Start SSO using a browser navigation. This is a redirect,
-// not an AJAX request, because the browser must visit Keycloak.
+// Start normal SSO using a browser navigation.
+// Keycloak may reuse the existing authenticated session.
 export function startSSOLogin(): void {
+  // Clear the previous GenAI Core session before authenticating
+  // a potentially different SSO identity.
+  sessionStorage.removeItem('access_token')
+
   window.location.assign(`${API_BASE_URL}/auth/sso/login`)
 }
 
@@ -789,6 +835,39 @@ export async function updateUserStatus(
   return await response.json()
 }
 
+// Update SSO access and requirement independently (administrator only)
+export async function updateUserSSO(
+  userId: string,
+  ssoAccessAllowed: boolean,
+  ssoRequired: boolean
+): Promise<UserResponse> {
+
+  const response = await fetch(
+    `${API_BASE_URL}/users/${userId}/sso`,
+    {
+      method: 'PATCH',
+      headers: {
+        ...getAuthHeaders(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        sso_access_allowed: ssoAccessAllowed,
+        sso_required: ssoRequired,
+      }),
+    }
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+
+    throw new Error(
+      errorData?.detail || 'Failed to update user SSO access.'
+    )
+  }
+
+  return await response.json()
+}
+
 // delete another user's account
 export async function deleteUser(
   userId: string
@@ -945,6 +1024,57 @@ export async function resetUserMFA(
 
     throw new Error(
       errorData?.detail || 'Failed to reset user MFA.'
+    )
+  }
+
+  return await response.json()
+}
+
+// ==================================================
+// Administrator Password Setup
+// ==================================================
+
+export async function createPasswordSetupLink(
+  userId: string
+): Promise<PasswordSetupLinkResponse> {
+  const response = await fetch(
+    `${API_BASE_URL}/users/${userId}/password-setup`,
+    {
+      method: 'POST',
+      headers: getAuthHeaders(),
+    }
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+    throw new Error(
+      errorData?.detail || 'Failed to generate password setup link.'
+    )
+  }
+
+  return await response.json()
+}
+
+// Public one-time password setup completion. Intentionally unauthenticated.
+export async function completePasswordSetup(
+  token: string,
+  password: string
+): Promise<PasswordSetupCompleteResponse> {
+  const response = await fetch(
+    `${API_BASE_URL}/auth/password-setup/complete`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ token, password }),
+    }
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+    throw new Error(
+      errorData?.detail || 'Failed to complete password setup.'
     )
   }
 

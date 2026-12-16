@@ -1,9 +1,10 @@
-import { useState, useEffect, type FormEvent } from 'react'
+﻿import { useState, useEffect, type FormEvent } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 
 import {
   loginUser,
   loginMFA,
+  getLoginPolicy,
   isSSOEnabled,
   startSSOLogin,
 } from '../services/api'
@@ -20,66 +21,110 @@ const translations = {
     password: 'Password',
     emailPlaceholder: 'Enter your email',
     passwordPlaceholder: 'Enter your password',
-    login: 'Login',
+    continue: 'Continue',
+    checking: 'Checking...',
+    login: 'Sign In',
+    signingIn: 'Signing in...',
+    back: 'Back',
     register: 'Create an account',
     registrationSuccess: 'Registration successful. You can now log in.',
     darkMode: 'Dark Mode',
     lightMode: 'Light Mode',
     language: 'Language',
-
+    or: 'OR',
+    continueWithSSO: 'Continue with SSO',
+    ssoUnavailable:
+      'SSO is required for this account, but SSO login is currently unavailable. Please contact your administrator.',
+    emailRequired: 'Please enter a valid email address.',
+    loginOptionsError:
+      'Unable to determine login options. Please try again.',
+    unexpectedError: 'An unexpected error occurred.',
     mfaTitle: 'Multi-Factor Authentication',
-    mfaDescription: 'Enter the verification code from your authenticator app or use a recovery code.',
+    mfaDescription:
+      'Enter the verification code from your authenticator app or use a recovery code.',
     mfaCode: 'Verification Code',
     mfaPlaceholder: 'Enter authenticator or recovery code',
     verifyMFA: 'Verify and Login',
+    verifying: 'Verifying...',
     backToLogin: 'Back to Login',
-    mfaVerificationFailed: 'MFA verification failed. Please try again.',
+    mfaVerificationFailed:
+      'MFA verification failed. Please try again.',
+    passwordUnavailable:
+      'No local password is configured for this account. Please contact your administrator.',
   },
 
   'zh-CN': {
-    title: '生成式 AI 助手',
+    title: 'GenAI 智能助手',
     subtitle: '您的工作与学习智能助手。',
-    email: '邮箱',
+    email: '电子邮箱',
     password: '密码',
-    emailPlaceholder: '请输入邮箱',
+    emailPlaceholder: '请输入电子邮箱',
     passwordPlaceholder: '请输入密码',
+    continue: '继续',
+    checking: '正在检查...',
     login: '登录',
+    signingIn: '正在登录...',
+    back: '返回',
     register: '创建账户',
     registrationSuccess: '注册成功！现在可以登录了。',
     darkMode: '深色模式',
     lightMode: '浅色模式',
     language: '语言',
-
+    or: '或',
+    continueWithSSO: '使用单点登录继续',
+    ssoUnavailable:
+      '此账户必须使用单点登录，但目前无法使用 SSO。请联系管理员。',
+    emailRequired: '请输入有效的电子邮箱地址。',
+    loginOptionsError: '无法确定登录方式，请重试。',
+    unexpectedError: '发生意外错误。',
     mfaTitle: '多重身份验证',
-    mfaDescription: '请输入身份验证器应用中的验证码，或使用恢复代码。',
+    mfaDescription:
+      '请输入身份验证器应用中的验证码，或使用恢复代码。',
     mfaCode: '验证码',
     mfaPlaceholder: '请输入验证码或恢复代码',
     verifyMFA: '验证并登录',
+    verifying: '正在验证...',
     backToLogin: '返回登录',
     mfaVerificationFailed: '多重身份验证失败，请重试。',
+    passwordUnavailable:
+      '此账户尚未设置本地密码。请联系管理员。',
   },
 
   'zh-TW': {
-    title: '生成式 AI 助理',
+    title: 'GenAI 智慧助理',
     subtitle: '您的工作與學習智慧助理。',
     email: '電子郵件',
     password: '密碼',
     emailPlaceholder: '請輸入電子郵件',
     passwordPlaceholder: '請輸入密碼',
+    continue: '繼續',
+    checking: '正在檢查...',
     login: '登入',
+    signingIn: '正在登入...',
+    back: '返回',
     register: '建立帳戶',
     registrationSuccess: '註冊成功！現在可以登入了。',
     darkMode: '深色模式',
     lightMode: '淺色模式',
     language: '語言',
-
-    mfaTitle: '多重身分驗證',
-    mfaDescription: '請輸入驗證器應用程式中的驗證碼，或使用復原代碼。',
+    or: '或',
+    continueWithSSO: '使用單一登入繼續',
+    ssoUnavailable:
+      '此帳戶必須使用單一登入，但目前無法使用 SSO。請聯絡管理員。',
+    emailRequired: '請輸入有效的電子郵件地址。',
+    loginOptionsError: '無法判斷登入方式，請重試。',
+    unexpectedError: '發生非預期的錯誤。',
+    mfaTitle: '多重要素驗證',
+    mfaDescription:
+      '請輸入驗證器應用程式中的驗證碼，或使用復原代碼。',
     mfaCode: '驗證碼',
     mfaPlaceholder: '請輸入驗證碼或復原代碼',
     verifyMFA: '驗證並登入',
+    verifying: '正在驗證...',
     backToLogin: '返回登入',
-    mfaVerificationFailed: '多重身分驗證失敗，請重試。',
+    mfaVerificationFailed: '多重要素驗證失敗，請重試。',
+    passwordUnavailable:
+      '此帳戶尚未設定本機密碼。請聯絡管理員。',
   },
 
   de: {
@@ -89,20 +134,38 @@ const translations = {
     password: 'Passwort',
     emailPlaceholder: 'E-Mail eingeben',
     passwordPlaceholder: 'Passwort eingeben',
+    continue: 'Weiter',
+    checking: 'Wird überprüft...',
     login: 'Anmelden',
+    signingIn: 'Anmeldung läuft...',
+    back: 'Zurück',
     register: 'Konto erstellen',
-    registrationSuccess: 'Registrierung erfolgreich. Sie können sich jetzt anmelden.',
+    registrationSuccess:
+      'Registrierung erfolgreich. Sie können sich jetzt anmelden.',
     darkMode: 'Dunkelmodus',
     lightMode: 'Hellmodus',
     language: 'Sprache',
-
+    or: 'ODER',
+    continueWithSSO: 'Mit SSO fortfahren',
+    ssoUnavailable:
+      'Für dieses Konto ist SSO erforderlich, aber die SSO-Anmeldung ist derzeit nicht verfügbar. Bitte wenden Sie sich an Ihren Administrator.',
+    emailRequired: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
+    loginOptionsError:
+      'Anmeldeoptionen konnten nicht ermittelt werden. Bitte versuchen Sie es erneut.',
+    unexpectedError: 'Ein unerwarteter Fehler ist aufgetreten.',
     mfaTitle: 'Mehrstufige Authentifizierung',
-    mfaDescription: 'Geben Sie den Code aus Ihrer Authenticator-App oder einen Wiederherstellungscode ein.',
+    mfaDescription:
+      'Geben Sie den Code aus Ihrer Authenticator-App oder einen Wiederherstellungscode ein.',
     mfaCode: 'Bestätigungscode',
-    mfaPlaceholder: 'Authentifizierungscode oder Wiederherstellungscode eingeben',
+    mfaPlaceholder:
+      'Authentifizierungscode oder Wiederherstellungscode eingeben',
     verifyMFA: 'Bestätigen und anmelden',
+    verifying: 'Wird überprüft...',
     backToLogin: 'Zurück zur Anmeldung',
-    mfaVerificationFailed: 'Authentifizierung fehlgeschlagen. Bitte versuchen Sie es erneut.',
+    mfaVerificationFailed:
+      'Authentifizierung fehlgeschlagen. Bitte versuchen Sie es erneut.',
+    passwordUnavailable:
+      'Für dieses Konto ist kein lokales Passwort eingerichtet. Bitte wenden Sie sich an Ihren Administrator.',
   },
 
   fr: {
@@ -112,20 +175,38 @@ const translations = {
     password: 'Mot de passe',
     emailPlaceholder: 'Entrez votre e-mail',
     passwordPlaceholder: 'Entrez votre mot de passe',
+    continue: 'Continuer',
+    checking: 'Vérification...',
     login: 'Connexion',
+    signingIn: 'Connexion en cours...',
+    back: 'Retour',
     register: 'Créer un compte',
-    registrationSuccess: 'Inscription réussie. Vous pouvez maintenant vous connecter.',
+    registrationSuccess:
+      'Inscription réussie. Vous pouvez maintenant vous connecter.',
     darkMode: 'Mode sombre',
     lightMode: 'Mode clair',
     language: 'Langue',
-
+    or: 'OU',
+    continueWithSSO: 'Continuer avec SSO',
+    ssoUnavailable:
+      'La connexion SSO est obligatoire pour ce compte, mais elle est actuellement indisponible. Veuillez contacter votre administrateur.',
+    emailRequired: 'Veuillez saisir une adresse e-mail valide.',
+    loginOptionsError:
+      'Impossible de déterminer les options de connexion. Veuillez réessayer.',
+    unexpectedError: 'Une erreur inattendue est survenue.',
     mfaTitle: 'Authentification multifacteur',
-    mfaDescription: 'Saisissez le code de votre application d’authentification ou un code de récupération.',
+    mfaDescription:
+      'Saisissez le code de votre application d’authentification ou un code de récupération.',
     mfaCode: 'Code de vérification',
-    mfaPlaceholder: 'Saisissez le code ou le code de récupération',
+    mfaPlaceholder:
+      'Saisissez le code ou le code de récupération',
     verifyMFA: 'Vérifier et se connecter',
+    verifying: 'Vérification en cours...',
     backToLogin: 'Retour à la connexion',
-    mfaVerificationFailed: 'Échec de la vérification. Veuillez réessayer.',
+    mfaVerificationFailed:
+      'Échec de la vérification. Veuillez réessayer.',
+    passwordUnavailable:
+      'Aucun mot de passe local n’est configuré pour ce compte. Veuillez contacter votre administrateur.',
   },
 
   ru: {
@@ -133,22 +214,39 @@ const translations = {
     subtitle: 'Ваш интеллектуальный помощник для работы и обучения.',
     email: 'Электронная почта',
     password: 'Пароль',
-    emailPlaceholder: 'Введите электронную почту',
+    emailPlaceholder: 'Введите адрес электронной почты',
     passwordPlaceholder: 'Введите пароль',
+    continue: 'Продолжить',
+    checking: 'Проверка...',
     login: 'Войти',
-    register: 'Создать аккаунт',
-    registrationSuccess: 'Регистрация прошла успешно. Теперь вы можете войти.',
+    signingIn: 'Выполняется вход...',
+    back: 'Назад',
+    register: 'Создать учетную запись',
+    registrationSuccess:
+      'Регистрация прошла успешно. Теперь вы можете войти.',
     darkMode: 'Темный режим',
     lightMode: 'Светлый режим',
     language: 'Язык',
-
+    or: 'ИЛИ',
+    continueWithSSO: 'Продолжить через SSO',
+    ssoUnavailable:
+      'Для этой учетной записи требуется SSO, но вход через SSO сейчас недоступен. Обратитесь к администратору.',
+    emailRequired: 'Введите действительный адрес электронной почты.',
+    loginOptionsError:
+      'Не удалось определить способ входа. Попробуйте еще раз.',
+    unexpectedError: 'Произошла непредвиденная ошибка.',
     mfaTitle: 'Многофакторная аутентификация',
-    mfaDescription: 'Введите код из приложения-аутентификатора или код восстановления.',
+    mfaDescription:
+      'Введите код из приложения-аутентификатора или код восстановления.',
     mfaCode: 'Код подтверждения',
     mfaPlaceholder: 'Введите код или код восстановления',
     verifyMFA: 'Подтвердить и войти',
+    verifying: 'Проверка...',
     backToLogin: 'Вернуться ко входу',
-    mfaVerificationFailed: 'Ошибка проверки. Пожалуйста, попробуйте снова.',
+    mfaVerificationFailed:
+      'Ошибка проверки. Пожалуйста, попробуйте снова.',
+    passwordUnavailable:
+      'Для этой учетной записи не настроен локальный пароль. Обратитесь к администратору.',
   },
 }
 
@@ -165,6 +263,12 @@ function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
+  // Login policy state
+  const [emailVerified, setEmailVerified] = useState(false)
+  const [ssoRequired, setSsoRequired] = useState(false)
+  const [ssoAvailable, setSsoAvailable] = useState(false)
+  const [passwordAvailable, setPasswordAvailable] = useState(false)
+
   const [isLoading, setIsLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -175,7 +279,7 @@ function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  // Read registration success message from RegisterPage
+  // Registration success message
   const [registrationSuccess, setRegistrationSuccess] = useState('')
 
   // Load saved theme preference
@@ -251,8 +355,47 @@ function LoginPage() {
 
   const t = translations[language]
 
-  // First authentication step: email and password
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  // Step 1: Determine the account's authentication policy.
+  const handleEmailSubmit = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault()
+
+    const normalizedEmail = email.trim().toLowerCase()
+
+    if (!normalizedEmail) {
+      setErrorMessage(t.emailRequired)
+      return
+    }
+
+    // Clear any previous policy before checking the new email.
+    setErrorMessage('')
+    setEmailVerified(false)
+    setSsoRequired(false)
+    setSsoAvailable(false)
+    setPasswordAvailable(false)
+    setPassword('')
+    setIsLoading(true)
+
+    try {
+      const policy = await getLoginPolicy(normalizedEmail)
+
+      setEmail(normalizedEmail)
+      setSsoRequired(policy.sso_required)
+      setSsoAvailable(policy.sso_available)
+      setPasswordAvailable(policy.password_available)
+      setEmailVerified(true)
+    } catch {
+      setErrorMessage(t.loginOptionsError)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  // Step 2: Password authentication.
+  const handleSubmit = async (
+    event: FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault()
 
     setErrorMessage('')
@@ -275,27 +418,25 @@ function LoginPage() {
       }
 
       // MFA login: password verified, but MFA is still required.
-      // Keep the challenge token in component state only.
       sessionStorage.removeItem('access_token')
 
       setChallengeToken(result.challenge_token)
       setVerificationCode('')
       setPassword('')
-
     } catch (error) {
       sessionStorage.removeItem('access_token')
 
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'An unexpected error occurred.'
+          : t.unexpectedError
       )
     } finally {
       setIsLoading(false)
     }
   }
 
-  // Second authentication step: authenticator or recovery code
+  // Step 3: Authenticator or recovery code.
   const handleMFASubmit = async (
     event: FormEvent<HTMLFormElement>
   ) => {
@@ -336,22 +477,35 @@ function LoginPage() {
     }
   }
 
-  // Return to the password login screen
+  // Return to the email step.
+  const handleBackToEmail = () => {
+    setEmailVerified(false)
+    setSsoRequired(false)
+    setSsoAvailable(false)
+    setPasswordAvailable(false)
+    setPassword('')
+    setErrorMessage('')
+  }
+
+  // Return to the login page from MFA.
   const handleBackToLogin = () => {
     setChallengeToken('')
     setVerificationCode('')
+    setPassword('')
     setErrorMessage('')
+    setEmailVerified(false)
+    setSsoRequired(false)
+    setSsoAvailable(false)
+    setPasswordAvailable(false)
   }
 
   return (
     <div className={`login-container ${isDarkMode ? 'dark' : ''}`}>
-      {/* Right login panel */}
       <div className="login-box">
 
         {/* Top toolbar */}
         <div className="login-toolbar">
 
-          {/* Language selector */}
           <div className="language-control">
             <label htmlFor="language-select">
               {t.language}
@@ -374,7 +528,6 @@ function LoginPage() {
             </select>
           </div>
 
-          {/* Dark mode toggle */}
           <button
             type="button"
             className="theme-toggle"
@@ -388,7 +541,6 @@ function LoginPage() {
         {/* Page title */}
         <h1>{t.title}</h1>
 
-        {/* Subtitle */}
         <p>{t.subtitle}</p>
 
         {/* Registration success message */}
@@ -406,81 +558,159 @@ function LoginPage() {
         )}
 
         {!challengeToken ? (
-          /* First step: email and password */
           <>
-            <form onSubmit={handleSubmit}>
+            {!emailVerified ? (
 
-              <div className="form-group">
-                <label htmlFor="email">
-                  {t.email}
-                </label>
-
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  placeholder={t.emailPlaceholder}
-                  autoComplete="email"
-                  required
-                  disabled={isLoading}
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="password">
-                  {t.password}
-                </label>
-
-                <input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder={t.passwordPlaceholder}
-                  autoComplete="current-password"
-                  required
-                  disabled={isLoading}
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="login-button"
-                disabled={isLoading}
-              >
-                {isLoading ? 'Logging in...' : t.login}
-              </button>
-
-            </form>
-
-            {isSSOEnabled && (
+              /* STEP 1: Email */
               <>
-                <div className="sso-divider">
-                  <span>OR</span>
-                </div>
+                <form onSubmit={handleEmailSubmit}>
+
+                  <div className="form-group">
+                    <label htmlFor="email">
+                      {t.email}
+                    </label>
+
+                    <input
+                      id="email"
+                      type="email"
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      placeholder={t.emailPlaceholder}
+                      autoComplete="email"
+                      autoFocus
+                      required
+                      disabled={isLoading}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="login-button"
+                    disabled={isLoading || !email.trim()}
+                  >
+                    {isLoading ? t.checking : t.continue}
+                  </button>
+
+                </form>
 
                 <button
                   type="button"
-                  className="sso-button"
-                  onClick={startSSOLogin}
+                  className="register-link"
+                  onClick={() => navigate('/register')}
+                >
+                  {t.register}
+                </button>
+              </>
+
+            ) : (
+
+              /* STEP 2: Authentication options */
+              <>
+                <div className="form-group">
+                  <label htmlFor="login-email">
+                    {t.email}
+                  </label>
+
+                  <input
+                    id="login-email"
+                    type="email"
+                    value={email}
+                    disabled
+                  />
+                </div>
+
+                {passwordAvailable && !ssoRequired && (
+
+                  /* Password authentication is available */
+                  <form onSubmit={handleSubmit}>
+
+                    <div className="form-group">
+                      <label htmlFor="password">
+                        {t.password}
+                      </label>
+
+                      <input
+                        id="password"
+                        type="password"
+                        value={password}
+                        onChange={(event) =>
+                          setPassword(event.target.value)
+                        }
+                        placeholder={t.passwordPlaceholder}
+                        autoComplete="current-password"
+                        autoFocus
+                        required
+                        disabled={isLoading}
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="login-button"
+                      disabled={isLoading || !password}
+                    >
+                      {isLoading ? t.signingIn : t.login}
+                    </button>
+
+                  </form>
+                )}
+
+                {/* Show OR only when both authentication methods are available. */}
+                {passwordAvailable &&
+                  !ssoRequired &&
+                  isSSOEnabled &&
+                  ssoAvailable && (
+                    <div
+                      className="sso-divider"
+                      role="separator"
+                      aria-label={t.or}
+                    >
+                      {t.or}
+                    </div>
+                  )}
+
+                {/* Explain why password login is not available. */}
+                {!ssoRequired && !passwordAvailable && (
+                  <div className="info-message" role="status">
+                    {t.passwordUnavailable}
+                  </div>
+                )}
+
+                {/* SSO login is available when permitted by backend policy. */}
+                {isSSOEnabled && ssoAvailable && (
+                  <button
+                    type="button"
+                    className="sso-button"
+                    onClick={startSSOLogin}
+                    disabled={isLoading}
+                  >
+                    {t.continueWithSSO}
+                  </button>
+                )}
+
+                {/* SSO is mandatory but unavailable for this account */}
+                {ssoRequired && !ssoAvailable && (
+                  <div className="error-message" role="alert">
+                    {t.ssoUnavailable}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="register-link"
+                  onClick={handleBackToEmail}
                   disabled={isLoading}
                 >
-                  Continue with SSO
+                  {t.back}
                 </button>
+
               </>
             )}
 
-            <button
-              type="button"
-              className="register-link"
-              onClick={() => navigate('/register')}
-            >
-              {t.register}
-            </button>
           </>
         ) : (
-          /* Second step: MFA verification */
+
+          /* STEP 3: MFA verification */
           <>
             <h2>{t.mfaTitle}</h2>
 
@@ -515,9 +745,12 @@ function LoginPage() {
               <button
                 type="submit"
                 className="login-button"
-                disabled={isLoading || verificationCode.trim().length < 6}
+                disabled={
+                  isLoading ||
+                  verificationCode.trim().length < 6
+                }
               >
-                {isLoading ? 'Verifying...' : t.verifyMFA}
+                {isLoading ? t.verifying : t.verifyMFA}
               </button>
 
             </form>
