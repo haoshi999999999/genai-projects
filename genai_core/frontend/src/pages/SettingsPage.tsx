@@ -34,8 +34,9 @@ function SettingsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSavingProfile, setIsSavingProfile] = useState(false)
 
-  // Authentication method
-  const [ssoEnabled, setSsoEnabled] = useState(false)
+  // Authentication and password availability
+  const [passwordConfigured, setPasswordConfigured] = useState(false)
+  const [ssoRequired, setSsoRequired] = useState(false)
 
   // Password form
   const [newPassword, setNewPassword] = useState('')
@@ -76,7 +77,8 @@ const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
         setEmail(result.email)
         setFirstName(result.first_name ?? '')
         setLastName(result.last_name ?? '')
-        setSsoEnabled(result.sso_enabled)
+        setPasswordConfigured(result.password_configured)
+        setSsoRequired(result.sso_required)
       } catch (error) {
         setErrorMessage(
           error instanceof Error
@@ -531,8 +533,8 @@ const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
           )}
         </section>
 
-        {/* Change Password - hidden for SSO-only accounts */}
-        {!ssoEnabled && (
+        {/* Change Password - only for accounts with an eligible local password */}
+        {passwordConfigured && !ssoRequired && (
           <section className="settings-section">
           <h2>{t.passwordSection}</h2>
 

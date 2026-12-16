@@ -22,7 +22,9 @@ const translations = {
     emailPlaceholder: 'Enter your email',
     passwordPlaceholder: 'Enter your password',
     continue: 'Continue',
+    checking: 'Checking...',
     login: 'Sign In',
+    signingIn: 'Signing in...',
     back: 'Back',
     register: 'Create an account',
     registrationSuccess: 'Registration successful. You can now log in.',
@@ -30,156 +32,221 @@ const translations = {
     lightMode: 'Light Mode',
     language: 'Language',
     or: 'OR',
-    ssoUnavailable: 'SSO is required for this account, but SSO login is currently unavailable. Please contact your administrator.',
+    continueWithSSO: 'Continue with SSO',
+    ssoUnavailable:
+      'SSO is required for this account, but SSO login is currently unavailable. Please contact your administrator.',
     emailRequired: 'Please enter a valid email address.',
-    loginOptionsError: 'Unable to determine login options. Please try again.',
+    loginOptionsError:
+      'Unable to determine login options. Please try again.',
+    unexpectedError: 'An unexpected error occurred.',
     mfaTitle: 'Multi-Factor Authentication',
-    mfaDescription: 'Enter the verification code from your authenticator app or use a recovery code.',
+    mfaDescription:
+      'Enter the verification code from your authenticator app or use a recovery code.',
     mfaCode: 'Verification Code',
     mfaPlaceholder: 'Enter authenticator or recovery code',
     verifyMFA: 'Verify and Login',
+    verifying: 'Verifying...',
     backToLogin: 'Back to Login',
-    mfaVerificationFailed: 'MFA verification failed. Please try again.',
+    mfaVerificationFailed:
+      'MFA verification failed. Please try again.',
+    passwordUnavailable:
+      'No local password is configured for this account. Please contact your administrator.',
   },
 
   'zh-CN': {
-    title: 'ç”Ÿæˆå¼ AI åŠ©æ‰‹',
-    subtitle: 'æ‚¨çš„å·¥ä½œä¸Žå­¦ä¹ æ™ºèƒ½åŠ©æ‰‹ã€‚',
-    email: 'é‚®ç®±',
-    password: 'å¯†ç ',
-    emailPlaceholder: 'è¯·è¾“å…¥é‚®ç®±',
-    passwordPlaceholder: 'è¯·è¾“å…¥å¯†ç ',
-    continue: 'ç»§ç»­',
-    login: 'ç™»å½•',
-    back: 'è¿”å›ž',
-    register: 'åˆ›å»ºè´¦æˆ·',
-    registrationSuccess: 'æ³¨å†ŒæˆåŠŸï¼çŽ°åœ¨å¯ä»¥ç™»å½•äº†ã€‚',
-    darkMode: 'æ·±è‰²æ¨¡å¼',
-    lightMode: 'æµ…è‰²æ¨¡å¼',
-    language: 'è¯­è¨€',
-    or: 'æˆ–',
-    ssoUnavailable: 'æ­¤è´¦æˆ·å¿…é¡»ä½¿ç”¨å•ç‚¹ç™»å½•ï¼Œä½†å½“å‰æ— æ³•ä½¿ç”¨ SSOã€‚è¯·è”ç³»ç®¡ç†å‘˜ã€‚',
-    emailRequired: 'è¯·è¾“å…¥æœ‰æ•ˆçš„ç”µå­é‚®ä»¶åœ°å€ã€‚',
-    loginOptionsError: 'æ— æ³•ç¡®å®šç™»å½•æ–¹å¼ï¼Œè¯·é‡è¯•ã€‚',
-    mfaTitle: 'å¤šé‡èº«ä»½éªŒè¯',
-    mfaDescription: 'è¯·è¾“å…¥èº«ä»½éªŒè¯å™¨åº”ç”¨ä¸­çš„éªŒè¯ç ï¼Œæˆ–ä½¿ç”¨æ¢å¤ä»£ç ã€‚',
-    mfaCode: 'éªŒè¯ç ',
-    mfaPlaceholder: 'è¯·è¾“å…¥éªŒè¯ç æˆ–æ¢å¤ä»£ç ',
-    verifyMFA: 'éªŒè¯å¹¶ç™»å½•',
-    backToLogin: 'è¿”å›žç™»å½•',
-    mfaVerificationFailed: 'å¤šé‡èº«ä»½éªŒè¯å¤±è´¥ï¼Œè¯·é‡è¯•ã€‚',
+    title: 'GenAI 智能助手',
+    subtitle: '您的工作与学习智能助手。',
+    email: '电子邮箱',
+    password: '密码',
+    emailPlaceholder: '请输入电子邮箱',
+    passwordPlaceholder: '请输入密码',
+    continue: '继续',
+    checking: '正在检查...',
+    login: '登录',
+    signingIn: '正在登录...',
+    back: '返回',
+    register: '创建账户',
+    registrationSuccess: '注册成功！现在可以登录了。',
+    darkMode: '深色模式',
+    lightMode: '浅色模式',
+    language: '语言',
+    or: '或',
+    continueWithSSO: '使用单点登录继续',
+    ssoUnavailable:
+      '此账户必须使用单点登录，但目前无法使用 SSO。请联系管理员。',
+    emailRequired: '请输入有效的电子邮箱地址。',
+    loginOptionsError: '无法确定登录方式，请重试。',
+    unexpectedError: '发生意外错误。',
+    mfaTitle: '多重身份验证',
+    mfaDescription:
+      '请输入身份验证器应用中的验证码，或使用恢复代码。',
+    mfaCode: '验证码',
+    mfaPlaceholder: '请输入验证码或恢复代码',
+    verifyMFA: '验证并登录',
+    verifying: '正在验证...',
+    backToLogin: '返回登录',
+    mfaVerificationFailed: '多重身份验证失败，请重试。',
+    passwordUnavailable:
+      '此账户尚未设置本地密码。请联系管理员。',
   },
 
   'zh-TW': {
-    title: 'ç”Ÿæˆå¼ AI åŠ©ç†',
-    subtitle: 'æ‚¨çš„å·¥ä½œèˆ‡å­¸ç¿’æ™ºæ…§åŠ©ç†ã€‚',
-    email: 'é›»å­éƒµä»¶',
-    password: 'å¯†ç¢¼',
-    emailPlaceholder: 'è«‹è¼¸å…¥é›»å­éƒµä»¶',
-    passwordPlaceholder: 'è«‹è¼¸å…¥å¯†ç¢¼',
-    continue: 'ç¹¼çºŒ',
-    login: 'ç™»å…¥',
-    back: 'è¿”å›ž',
-    register: 'å»ºç«‹å¸³æˆ¶',
-    registrationSuccess: 'è¨»å†ŠæˆåŠŸï¼ç¾åœ¨å¯ä»¥ç™»å…¥äº†ã€‚',
-    darkMode: 'æ·±è‰²æ¨¡å¼',
-    lightMode: 'æ·ºè‰²æ¨¡å¼',
-    language: 'èªžè¨€',
-    or: 'æˆ–',
-    ssoUnavailable: 'æ­¤å¸³æˆ¶å¿…é ˆä½¿ç”¨å–®ä¸€ç™»å…¥ï¼Œä½†ç›®å‰ç„¡æ³•ä½¿ç”¨ SSOã€‚è«‹è¯çµ¡ç®¡ç†å“¡ã€‚',
-    emailRequired: 'è«‹è¼¸å…¥æœ‰æ•ˆçš„é›»å­éƒµä»¶åœ°å€ã€‚',
-    loginOptionsError: 'ç„¡æ³•åˆ¤æ–·ç™»å…¥æ–¹å¼ï¼Œè«‹é‡è©¦ã€‚',
-    mfaTitle: 'å¤šé‡èº«åˆ†é©—è­‰',
-    mfaDescription: 'è«‹è¼¸å…¥é©—è­‰å™¨æ‡‰ç”¨ç¨‹å¼ä¸­çš„é©—è­‰ç¢¼ï¼Œæˆ–ä½¿ç”¨å¾©åŽŸä»£ç¢¼ã€‚',
-    mfaCode: 'é©—è­‰ç¢¼',
-    mfaPlaceholder: 'è«‹è¼¸å…¥é©—è­‰ç¢¼æˆ–å¾©åŽŸä»£ç¢¼',
-    verifyMFA: 'é©—è­‰ä¸¦ç™»å…¥',
-    backToLogin: 'è¿”å›žç™»å…¥',
-    mfaVerificationFailed: 'å¤šé‡èº«åˆ†é©—è­‰å¤±æ•—ï¼Œè«‹é‡è©¦ã€‚',
+    title: 'GenAI 智慧助理',
+    subtitle: '您的工作與學習智慧助理。',
+    email: '電子郵件',
+    password: '密碼',
+    emailPlaceholder: '請輸入電子郵件',
+    passwordPlaceholder: '請輸入密碼',
+    continue: '繼續',
+    checking: '正在檢查...',
+    login: '登入',
+    signingIn: '正在登入...',
+    back: '返回',
+    register: '建立帳戶',
+    registrationSuccess: '註冊成功！現在可以登入了。',
+    darkMode: '深色模式',
+    lightMode: '淺色模式',
+    language: '語言',
+    or: '或',
+    continueWithSSO: '使用單一登入繼續',
+    ssoUnavailable:
+      '此帳戶必須使用單一登入，但目前無法使用 SSO。請聯絡管理員。',
+    emailRequired: '請輸入有效的電子郵件地址。',
+    loginOptionsError: '無法判斷登入方式，請重試。',
+    unexpectedError: '發生非預期的錯誤。',
+    mfaTitle: '多重要素驗證',
+    mfaDescription:
+      '請輸入驗證器應用程式中的驗證碼，或使用復原代碼。',
+    mfaCode: '驗證碼',
+    mfaPlaceholder: '請輸入驗證碼或復原代碼',
+    verifyMFA: '驗證並登入',
+    verifying: '正在驗證...',
+    backToLogin: '返回登入',
+    mfaVerificationFailed: '多重要素驗證失敗，請重試。',
+    passwordUnavailable:
+      '此帳戶尚未設定本機密碼。請聯絡管理員。',
   },
 
   de: {
     title: 'GenAI-Assistent',
-    subtitle: 'Ihr intelligenter Assistent fÃ¼r Arbeit und Lernen.',
+    subtitle: 'Ihr intelligenter Assistent für Arbeit und Lernen.',
     email: 'E-Mail',
     password: 'Passwort',
     emailPlaceholder: 'E-Mail eingeben',
     passwordPlaceholder: 'Passwort eingeben',
     continue: 'Weiter',
+    checking: 'Wird überprüft...',
     login: 'Anmelden',
-    back: 'ZurÃ¼ck',
+    signingIn: 'Anmeldung läuft...',
+    back: 'Zurück',
     register: 'Konto erstellen',
-    registrationSuccess: 'Registrierung erfolgreich. Sie kÃ¶nnen sich jetzt anmelden.',
+    registrationSuccess:
+      'Registrierung erfolgreich. Sie können sich jetzt anmelden.',
     darkMode: 'Dunkelmodus',
     lightMode: 'Hellmodus',
     language: 'Sprache',
     or: 'ODER',
-    ssoUnavailable: 'FÃ¼r dieses Konto ist SSO erforderlich, aber die SSO-Anmeldung ist derzeit nicht verfÃ¼gbar. Bitte wenden Sie sich an Ihren Administrator.',
-    emailRequired: 'Bitte geben Sie eine gÃ¼ltige E-Mail-Adresse ein.',
-    loginOptionsError: 'Anmeldeoptionen konnten nicht ermittelt werden. Bitte versuchen Sie es erneut.',
+    continueWithSSO: 'Mit SSO fortfahren',
+    ssoUnavailable:
+      'Für dieses Konto ist SSO erforderlich, aber die SSO-Anmeldung ist derzeit nicht verfügbar. Bitte wenden Sie sich an Ihren Administrator.',
+    emailRequired: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
+    loginOptionsError:
+      'Anmeldeoptionen konnten nicht ermittelt werden. Bitte versuchen Sie es erneut.',
+    unexpectedError: 'Ein unerwarteter Fehler ist aufgetreten.',
     mfaTitle: 'Mehrstufige Authentifizierung',
-    mfaDescription: 'Geben Sie den Code aus Ihrer Authenticator-App oder einen Wiederherstellungscode ein.',
-    mfaCode: 'BestÃ¤tigungscode',
-    mfaPlaceholder: 'Authentifizierungscode oder Wiederherstellungscode eingeben',
-    verifyMFA: 'BestÃ¤tigen und anmelden',
-    backToLogin: 'ZurÃ¼ck zur Anmeldung',
-    mfaVerificationFailed: 'Authentifizierung fehlgeschlagen. Bitte versuchen Sie es erneut.',
+    mfaDescription:
+      'Geben Sie den Code aus Ihrer Authenticator-App oder einen Wiederherstellungscode ein.',
+    mfaCode: 'Bestätigungscode',
+    mfaPlaceholder:
+      'Authentifizierungscode oder Wiederherstellungscode eingeben',
+    verifyMFA: 'Bestätigen und anmelden',
+    verifying: 'Wird überprüft...',
+    backToLogin: 'Zurück zur Anmeldung',
+    mfaVerificationFailed:
+      'Authentifizierung fehlgeschlagen. Bitte versuchen Sie es erneut.',
+    passwordUnavailable:
+      'Für dieses Konto ist kein lokales Passwort eingerichtet. Bitte wenden Sie sich an Ihren Administrator.',
   },
 
   fr: {
     title: 'Assistant GenAI',
-    subtitle: 'Votre assistant intelligent pour le travail et lâ€™apprentissage.',
+    subtitle: 'Votre assistant intelligent pour le travail et l’apprentissage.',
     email: 'E-mail',
     password: 'Mot de passe',
     emailPlaceholder: 'Entrez votre e-mail',
     passwordPlaceholder: 'Entrez votre mot de passe',
     continue: 'Continuer',
+    checking: 'Vérification...',
     login: 'Connexion',
+    signingIn: 'Connexion en cours...',
     back: 'Retour',
-    register: 'CrÃ©er un compte',
-    registrationSuccess: 'Inscription rÃ©ussie. Vous pouvez maintenant vous connecter.',
+    register: 'Créer un compte',
+    registrationSuccess:
+      'Inscription réussie. Vous pouvez maintenant vous connecter.',
     darkMode: 'Mode sombre',
     lightMode: 'Mode clair',
     language: 'Langue',
     or: 'OU',
-    ssoUnavailable: 'La connexion SSO est obligatoire pour ce compte, mais elle est actuellement indisponible. Veuillez contacter votre administrateur.',
+    continueWithSSO: 'Continuer avec SSO',
+    ssoUnavailable:
+      'La connexion SSO est obligatoire pour ce compte, mais elle est actuellement indisponible. Veuillez contacter votre administrateur.',
     emailRequired: 'Veuillez saisir une adresse e-mail valide.',
-    loginOptionsError: 'Impossible de dÃ©terminer les options de connexion. Veuillez rÃ©essayer.',
+    loginOptionsError:
+      'Impossible de déterminer les options de connexion. Veuillez réessayer.',
+    unexpectedError: 'Une erreur inattendue est survenue.',
     mfaTitle: 'Authentification multifacteur',
-    mfaDescription: 'Saisissez le code de votre application dâ€™authentification ou un code de rÃ©cupÃ©ration.',
-    mfaCode: 'Code de vÃ©rification',
-    mfaPlaceholder: 'Saisissez le code ou le code de rÃ©cupÃ©ration',
-    verifyMFA: 'VÃ©rifier et se connecter',
-    backToLogin: 'Retour Ã  la connexion',
-    mfaVerificationFailed: 'Ã‰chec de la vÃ©rification. Veuillez rÃ©essayer.',
+    mfaDescription:
+      'Saisissez le code de votre application d’authentification ou un code de récupération.',
+    mfaCode: 'Code de vérification',
+    mfaPlaceholder:
+      'Saisissez le code ou le code de récupération',
+    verifyMFA: 'Vérifier et se connecter',
+    verifying: 'Vérification en cours...',
+    backToLogin: 'Retour à la connexion',
+    mfaVerificationFailed:
+      'Échec de la vérification. Veuillez réessayer.',
+    passwordUnavailable:
+      'Aucun mot de passe local n’est configuré pour ce compte. Veuillez contacter votre administrateur.',
   },
 
   ru: {
-    title: 'GenAI ÐÑÑÐ¸ÑÑ‚ÐµÐ½Ñ‚',
-    subtitle: 'Ð’Ð°Ñˆ Ð¸Ð½Ñ‚ÐµÐ»Ð»ÐµÐºÑ‚ÑƒÐ°Ð»ÑŒÐ½Ñ‹Ð¹ Ð¿Ð¾Ð¼Ð¾Ñ‰Ð½Ð¸Ðº Ð´Ð»Ñ Ñ€Ð°Ð±Ð¾Ñ‚Ñ‹ Ð¸ Ð¾Ð±ÑƒÑ‡ÐµÐ½Ð¸Ñ.',
-    email: 'Ð­Ð»ÐµÐºÑ‚Ñ€Ð¾Ð½Ð½Ð°Ñ Ð¿Ð¾Ñ‡Ñ‚Ð°',
-    password: 'ÐŸÐ°Ñ€Ð¾Ð»ÑŒ',
-    emailPlaceholder: 'Ð’Ð²ÐµÐ´Ð¸Ñ‚Ðµ ÑÐ»ÐµÐºÑ‚Ñ€Ð¾Ð½Ð½ÑƒÑŽ Ð¿Ð¾Ñ‡Ñ‚Ñƒ',
-    passwordPlaceholder: 'Ð’Ð²ÐµÐ´Ð¸Ñ‚Ðµ Ð¿Ð°Ñ€Ð¾Ð»ÑŒ',
-    continue: 'ÐŸÑ€Ð¾Ð´Ð¾Ð»Ð¶Ð¸Ñ‚ÑŒ',
-    login: 'Ð’Ð¾Ð¹Ñ‚Ð¸',
-    back: 'ÐÐ°Ð·Ð°Ð´',
-    register: 'Ð¡Ð¾Ð·Ð´Ð°Ñ‚ÑŒ Ð°ÐºÐºÐ°ÑƒÐ½Ñ‚',
-    registrationSuccess: 'Ð ÐµÐ³Ð¸ÑÑ‚Ñ€Ð°Ñ†Ð¸Ñ Ð¿Ñ€Ð¾ÑˆÐ»Ð° ÑƒÑÐ¿ÐµÑˆÐ½Ð¾. Ð¢ÐµÐ¿ÐµÑ€ÑŒ Ð²Ñ‹ Ð¼Ð¾Ð¶ÐµÑ‚Ðµ Ð²Ð¾Ð¹Ñ‚Ð¸.',
-    darkMode: 'Ð¢ÐµÐ¼Ð½Ñ‹Ð¹ Ñ€ÐµÐ¶Ð¸Ð¼',
-    lightMode: 'Ð¡Ð²ÐµÑ‚Ð»Ñ‹Ð¹ Ñ€ÐµÐ¶Ð¸Ð¼',
-    language: 'Ð¯Ð·Ñ‹Ðº',
-    or: 'Ð˜Ð›Ð˜',
-    ssoUnavailable: 'Ð”Ð»Ñ ÑÑ‚Ð¾Ð¹ ÑƒÑ‡ÐµÑ‚Ð½Ð¾Ð¹ Ð·Ð°Ð¿Ð¸ÑÐ¸ Ñ‚Ñ€ÐµÐ±ÑƒÐµÑ‚ÑÑ SSO, Ð½Ð¾ Ð²Ñ…Ð¾Ð´ Ñ‡ÐµÑ€ÐµÐ· SSO ÑÐµÐ¹Ñ‡Ð°Ñ Ð½ÐµÐ´Ð¾ÑÑ‚ÑƒÐ¿ÐµÐ½. ÐžÐ±Ñ€Ð°Ñ‚Ð¸Ñ‚ÐµÑÑŒ Ðº Ð°Ð´Ð¼Ð¸Ð½Ð¸ÑÑ‚Ñ€Ð°Ñ‚Ð¾Ñ€Ñƒ.',
-    emailRequired: 'Ð’Ð²ÐµÐ´Ð¸Ñ‚Ðµ Ð´ÐµÐ¹ÑÑ‚Ð²Ð¸Ñ‚ÐµÐ»ÑŒÐ½Ñ‹Ð¹ Ð°Ð´Ñ€ÐµÑ ÑÐ»ÐµÐºÑ‚Ñ€Ð¾Ð½Ð½Ð¾Ð¹ Ð¿Ð¾Ñ‡Ñ‚Ñ‹.',
-    loginOptionsError: 'ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð¾Ð¿Ñ€ÐµÐ´ÐµÐ»Ð¸Ñ‚ÑŒ ÑÐ¿Ð¾ÑÐ¾Ð± Ð²Ñ…Ð¾Ð´Ð°. ÐŸÐ¾Ð¿Ñ€Ð¾Ð±ÑƒÐ¹Ñ‚Ðµ ÐµÑ‰Ðµ Ñ€Ð°Ð·.',
-    mfaTitle: 'ÐœÐ½Ð¾Ð³Ð¾Ñ„Ð°ÐºÑ‚Ð¾Ñ€Ð½Ð°Ñ Ð°ÑƒÑ‚ÐµÐ½Ñ‚Ð¸Ñ„Ð¸ÐºÐ°Ñ†Ð¸Ñ',
-    mfaDescription: 'Ð’Ð²ÐµÐ´Ð¸Ñ‚Ðµ ÐºÐ¾Ð´ Ð¸Ð· Ð¿Ñ€Ð¸Ð»Ð¾Ð¶ÐµÐ½Ð¸Ñ-Ð°ÑƒÑ‚ÐµÐ½Ñ‚Ð¸Ñ„Ð¸ÐºÐ°Ñ‚Ð¾Ñ€Ð° Ð¸Ð»Ð¸ ÐºÐ¾Ð´ Ð²Ð¾ÑÑÑ‚Ð°Ð½Ð¾Ð²Ð»ÐµÐ½Ð¸Ñ.',
-    mfaCode: 'ÐšÐ¾Ð´ Ð¿Ð¾Ð´Ñ‚Ð²ÐµÑ€Ð¶Ð´ÐµÐ½Ð¸Ñ',
-    mfaPlaceholder: 'Ð’Ð²ÐµÐ´Ð¸Ñ‚Ðµ ÐºÐ¾Ð´ Ð¸Ð»Ð¸ ÐºÐ¾Ð´ Ð²Ð¾ÑÑÑ‚Ð°Ð½Ð¾Ð²Ð»ÐµÐ½Ð¸Ñ',
-    verifyMFA: 'ÐŸÐ¾Ð´Ñ‚Ð²ÐµÑ€Ð´Ð¸Ñ‚ÑŒ Ð¸ Ð²Ð¾Ð¹Ñ‚Ð¸',
-    backToLogin: 'Ð’ÐµÑ€Ð½ÑƒÑ‚ÑŒÑÑ ÐºÐ¾ Ð²Ñ…Ð¾Ð´Ñƒ',
-    mfaVerificationFailed: 'ÐžÑˆÐ¸Ð±ÐºÐ° Ð¿Ñ€Ð¾Ð²ÐµÑ€ÐºÐ¸. ÐŸÐ¾Ð¶Ð°Ð»ÑƒÐ¹ÑÑ‚Ð°, Ð¿Ð¾Ð¿Ñ€Ð¾Ð±ÑƒÐ¹Ñ‚Ðµ ÑÐ½Ð¾Ð²Ð°.',
+    title: 'GenAI Ассистент',
+    subtitle: 'Ваш интеллектуальный помощник для работы и обучения.',
+    email: 'Электронная почта',
+    password: 'Пароль',
+    emailPlaceholder: 'Введите адрес электронной почты',
+    passwordPlaceholder: 'Введите пароль',
+    continue: 'Продолжить',
+    checking: 'Проверка...',
+    login: 'Войти',
+    signingIn: 'Выполняется вход...',
+    back: 'Назад',
+    register: 'Создать учетную запись',
+    registrationSuccess:
+      'Регистрация прошла успешно. Теперь вы можете войти.',
+    darkMode: 'Темный режим',
+    lightMode: 'Светлый режим',
+    language: 'Язык',
+    or: 'ИЛИ',
+    continueWithSSO: 'Продолжить через SSO',
+    ssoUnavailable:
+      'Для этой учетной записи требуется SSO, но вход через SSO сейчас недоступен. Обратитесь к администратору.',
+    emailRequired: 'Введите действительный адрес электронной почты.',
+    loginOptionsError:
+      'Не удалось определить способ входа. Попробуйте еще раз.',
+    unexpectedError: 'Произошла непредвиденная ошибка.',
+    mfaTitle: 'Многофакторная аутентификация',
+    mfaDescription:
+      'Введите код из приложения-аутентификатора или код восстановления.',
+    mfaCode: 'Код подтверждения',
+    mfaPlaceholder: 'Введите код или код восстановления',
+    verifyMFA: 'Подтвердить и войти',
+    verifying: 'Проверка...',
+    backToLogin: 'Вернуться ко входу',
+    mfaVerificationFailed:
+      'Ошибка проверки. Пожалуйста, попробуйте снова.',
+    passwordUnavailable:
+      'Для этой учетной записи не настроен локальный пароль. Обратитесь к администратору.',
   },
 }
 
@@ -200,6 +267,7 @@ function LoginPage() {
   const [emailVerified, setEmailVerified] = useState(false)
   const [ssoRequired, setSsoRequired] = useState(false)
   const [ssoAvailable, setSsoAvailable] = useState(false)
+  const [passwordAvailable, setPasswordAvailable] = useState(false)
 
   const [isLoading, setIsLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -300,7 +368,13 @@ function LoginPage() {
       return
     }
 
+    // Clear any previous policy before checking the new email.
     setErrorMessage('')
+    setEmailVerified(false)
+    setSsoRequired(false)
+    setSsoAvailable(false)
+    setPasswordAvailable(false)
+    setPassword('')
     setIsLoading(true)
 
     try {
@@ -309,8 +383,8 @@ function LoginPage() {
       setEmail(normalizedEmail)
       setSsoRequired(policy.sso_required)
       setSsoAvailable(policy.sso_available)
+      setPasswordAvailable(policy.password_available)
       setEmailVerified(true)
-      setPassword('')
     } catch {
       setErrorMessage(t.loginOptionsError)
     } finally {
@@ -355,7 +429,7 @@ function LoginPage() {
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : 'An unexpected error occurred.'
+          : t.unexpectedError
       )
     } finally {
       setIsLoading(false)
@@ -408,6 +482,7 @@ function LoginPage() {
     setEmailVerified(false)
     setSsoRequired(false)
     setSsoAvailable(false)
+    setPasswordAvailable(false)
     setPassword('')
     setErrorMessage('')
   }
@@ -421,6 +496,7 @@ function LoginPage() {
     setEmailVerified(false)
     setSsoRequired(false)
     setSsoAvailable(false)
+    setPasswordAvailable(false)
   }
 
   return (
@@ -444,11 +520,11 @@ function LoginPage() {
               }
             >
               <option value="en">English</option>
-              <option value="zh-CN">ç®€ä½“ä¸­æ–‡</option>
-              <option value="zh-TW">ç¹é«”ä¸­æ–‡</option>
+              <option value="zh-CN">简体中文</option>
+              <option value="zh-TW">繁體中文</option>
               <option value="de">Deutsch</option>
-              <option value="fr">FranÃ§ais</option>
-              <option value="ru">Ð ÑƒÑÑÐºÐ¸Ð¹</option>
+              <option value="fr">Français</option>
+              <option value="ru">Русский</option>
             </select>
           </div>
 
@@ -512,7 +588,7 @@ function LoginPage() {
                     className="login-button"
                     disabled={isLoading || !email.trim()}
                   >
-                    {isLoading ? 'Checking...' : t.continue}
+                    {isLoading ? t.checking : t.continue}
                   </button>
 
                 </form>
@@ -543,9 +619,9 @@ function LoginPage() {
                   />
                 </div>
 
-                {!ssoRequired && (
+                {passwordAvailable && !ssoRequired && (
 
-                  /* Password authentication is allowed */
+                  /* Password authentication is available */
                   <form onSubmit={handleSubmit}>
 
                     <div className="form-group">
@@ -573,10 +649,31 @@ function LoginPage() {
                       className="login-button"
                       disabled={isLoading || !password}
                     >
-                      {isLoading ? 'Signing in...' : t.login}
+                      {isLoading ? t.signingIn : t.login}
                     </button>
 
                   </form>
+                )}
+
+                {/* Show OR only when both authentication methods are available. */}
+                {passwordAvailable &&
+                  !ssoRequired &&
+                  isSSOEnabled &&
+                  ssoAvailable && (
+                    <div
+                      className="sso-divider"
+                      role="separator"
+                      aria-label={t.or}
+                    >
+                      {t.or}
+                    </div>
+                  )}
+
+                {/* Explain why password login is not available. */}
+                {!ssoRequired && !passwordAvailable && (
+                  <div className="info-message" role="status">
+                    {t.passwordUnavailable}
+                  </div>
                 )}
 
                 {/* SSO login is available when permitted by backend policy. */}
@@ -587,7 +684,7 @@ function LoginPage() {
                     onClick={startSSOLogin}
                     disabled={isLoading}
                   >
-                    Continue with SSO
+                    {t.continueWithSSO}
                   </button>
                 )}
 
@@ -653,7 +750,7 @@ function LoginPage() {
                   verificationCode.trim().length < 6
                 }
               >
-                {isLoading ? 'Verifying...' : t.verifyMFA}
+                {isLoading ? t.verifying : t.verifyMFA}
               </button>
 
             </form>

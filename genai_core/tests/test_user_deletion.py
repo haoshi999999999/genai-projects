@@ -1,4 +1,4 @@
-﻿from types import SimpleNamespace
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, call
 
 from uuid import uuid4
@@ -17,13 +17,15 @@ from users.service import UserService
 def create_test_user(
     email="test-user@example.test",
     role_name="user",
-    sso_enabled=False,
+    sso_access_allowed=False,
+    sso_required=False,
 ):
     return SimpleNamespace(
         user_id=uuid4(),
         email=email,
         role=SimpleNamespace(name=role_name),
-        sso_enabled=sso_enabled,
+        sso_access_allowed=sso_access_allowed,
+        sso_required=sso_required,
     )
 
 
@@ -50,17 +52,18 @@ def create_service():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    "sso_enabled",
-    [False, True],
+    "sso_access_allowed,sso_required",
+    [(False, False), (True, True)],
     ids=["password-user", "sso-user"],
 )
-async def test_delete_user_success(sso_enabled):
+async def test_delete_user_success(sso_access_allowed, sso_required):
 
     service = create_service()
 
     user = create_test_user(
         email="test-user@example.test",
-        sso_enabled=sso_enabled,
+        sso_access_allowed=sso_access_allowed,
+        sso_required=sso_required,
     )
 
     service.repository.get_by_email.return_value = user

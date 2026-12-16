@@ -46,7 +46,9 @@ class UserService(IUserService):
             last_name=user.last_name,
             role=user.role.name,
             is_active=user.is_active,
-            sso_enabled=user.sso_enabled,
+            sso_access_allowed=user.sso_access_allowed,
+            sso_required=user.sso_required,
+            password_configured=bool(user.password_hash),
             identity_linked=any(
                 identity.issuer and identity.subject
                 for identity in user.external_identities
@@ -228,7 +230,8 @@ class UserService(IUserService):
     async def update_user_sso(
         self,
         user_id: UUID,
-        sso_enabled: bool,
+        sso_access_allowed: bool,
+        sso_required: bool,
     ) -> UserResponse:
 
         user = await self.repository.get_by_id(user_id)
@@ -239,27 +242,43 @@ class UserService(IUserService):
                 detail="User not found."
             )
 
-        if sso_enabled and not any(
+        # SSO cannot be mandatory unless SSO access is allowed.
+        if sso_required and not sso_access_allowed:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="SSO cannot be required when SSO access is disabled."
+            )
+
+        # Enabling SSO access requires a complete linked identity.
+        if sso_access_allowed and not any(
             identity.issuer and identity.subject
             for identity in user.external_identities
         ):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=(
-                    "Cannot require SSO because this user "
-                    "does not have a linked identity."
-                )
+                detail="Cannot enable SSO access because this user does not have a linked identity."
             )
 
-        if user.sso_enabled == sso_enabled:
+        # Do not remove the user's only usable authentication method.
+        if not sso_access_allowed and not user.password_hash:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Cannot disable SSO access because this account has no local password configured."
+            )
+
+        if (
+            user.sso_access_allowed == sso_access_allowed
+            and user.sso_required == sso_required
+        ):
             return await self._build_user_response(
                 user,
                 "unchanged"
             )
 
-        # Change SSO eligibility only.
-        # Preserve the existing external identity.
-        user.sso_enabled = sso_enabled
+        # Update both policy settings together.
+        # Keep the linked external identity intact.
+        user.sso_access_allowed = sso_access_allowed
+        user.sso_required = sso_required
 
         await self.repository.update(user)
 
@@ -390,10 +409,13 @@ class UserService(IUserService):
         # Password changes are not permitted for SSO-only accounts.
         if "password" in updates:
 
-            if user.sso_enabled:
+            if user.sso_required or not user.password_hash:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Password changes are unavailable for SSO-only accounts."
+                    detail=(
+                        "Password changes are unavailable because "
+                        "this account does not have an eligible local password."
+                    )
                 )
 
             password = updates["password"]

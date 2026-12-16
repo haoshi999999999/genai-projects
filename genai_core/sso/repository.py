@@ -193,7 +193,8 @@ class SSORepository:
             first_name=first_name,
             last_name=last_name,
             role_id=default_role.role_id,
-            sso_enabled=True,
+            sso_access_allowed=True,
+            sso_required=True,
         )
 
         self.db.add(user)

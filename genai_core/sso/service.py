@@ -483,7 +483,7 @@ class SSOService:
                     "Contact an administrator."
                 )
 
-            if not existing_user.sso_enabled:
+            if not existing_user.sso_access_allowed:
                 raise SSOAuthenticationError(
                     "SSO access is disabled for this account. "
                     "Contact an administrator."
@@ -559,7 +559,7 @@ class SSOService:
                         "Contact an administrator."
                     )
 
-                if not existing_user.sso_enabled:
+                if not existing_user.sso_access_allowed:
                     raise SSOAuthenticationError(
                         "SSO access is disabled for this account. "
                         "Contact an administrator."

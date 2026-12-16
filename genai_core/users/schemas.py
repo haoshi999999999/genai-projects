@@ -17,7 +17,9 @@ class UserResponse(BaseModel):
     last_name: str | None = None
     role: str
     is_active: bool
-    sso_enabled: bool
+    sso_access_allowed: bool
+    sso_required: bool
+    password_configured: bool
     identity_linked: bool
     mfa_enabled: bool = False
     status: str
@@ -48,4 +50,5 @@ class UpdateUserStatusRequest(BaseModel):
 class UpdateUserSSORequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    sso_enabled: bool
+    sso_access_allowed: bool
+    sso_required: bool

@@ -20,6 +20,16 @@ export const adminUsersTranslations = {
       'SSO identity is not linked. Allow password login to restore access.',
 
     // Authentication method
+    ssoAccessAllowedLabel: 'Allowed',
+    ssoAccessDisabledLabel: 'Disabled',
+    allowSSOAccess: 'Allow SSO Access',
+    disableSSOAccess: 'Disable SSO Access',
+    ssoRequirementLabel: 'SSO Requirement',
+    ssoRequirementRequired: 'Required',
+    ssoRequirementOptional: 'Optional',
+    requireSSO: 'Require SSO',
+    makeSSOOptional: 'Make SSO Optional',
+    ssoAccessNoPasswordWarning: 'This account has no local password. SSO access cannot be disabled until a password is configured.',
     ssoAccess: 'Authentication',
     enableSSO: 'Require SSO',
     disableSSO: 'Allow Password Login',
@@ -93,6 +103,17 @@ export const adminUsersTranslations = {
       'SSO 身份尚未关联。请允许密码登录以恢复访问。',
 
     // Authentication method
+    ssoAccessAllowedLabel: '允许',
+    ssoAccessDisabledLabel: '已禁用',
+    allowSSOAccess: '允许 SSO 访问',
+    disableSSOAccess: '禁用 SSO 访问',
+    ssoRequirementLabel: 'SSO 要求',
+    ssoRequirementRequired: '必须',
+    ssoRequirementOptional: '可选',
+    requireSSO: '要求使用 SSO',
+    makeSSOOptional: '将 SSO 设为可选',
+    ssoAccessNoPasswordWarning:
+      '此账户尚未设置本地密码。配置密码后才能禁用 SSO 访问。',
     ssoAccess: '身份验证方式',
     enableSSO: '要求使用 SSO',
     disableSSO: '允许密码登录',
@@ -165,6 +186,17 @@ export const adminUsersTranslations = {
       'SSO 身分尚未連結。請允許密碼登入以恢復存取權限。',
 
     // Authentication method
+    ssoAccessAllowedLabel: '允許',
+    ssoAccessDisabledLabel: '已停用',
+    allowSSOAccess: '允許 SSO 存取',
+    disableSSOAccess: '停用 SSO 存取',
+    ssoRequirementLabel: 'SSO 要求',
+    ssoRequirementRequired: '必須',
+    ssoRequirementOptional: '選用',
+    requireSSO: '要求使用 SSO',
+    makeSSOOptional: '將 SSO 設為選用',
+    ssoAccessNoPasswordWarning:
+      '此帳戶尚未設定本機密碼。設定密碼後才能停用 SSO 存取。',
     ssoAccess: '身分驗證方式',
     enableSSO: '要求使用 SSO',
     disableSSO: '允許密碼登入',
@@ -237,6 +269,17 @@ export const adminUsersTranslations = {
       'Keine SSO-Identität verknüpft. Erlauben Sie die Passwortanmeldung, um den Zugriff wiederherzustellen.',
 
     // Authentication method
+    ssoAccessAllowedLabel: 'Erlaubt',
+    ssoAccessDisabledLabel: 'Deaktiviert',
+    allowSSOAccess: 'SSO-Zugriff erlauben',
+    disableSSOAccess: 'SSO-Zugriff deaktivieren',
+    ssoRequirementLabel: 'SSO-Anforderung',
+    ssoRequirementRequired: 'Erforderlich',
+    ssoRequirementOptional: 'Optional',
+    requireSSO: 'SSO vorschreiben',
+    makeSSOOptional: 'SSO optional machen',
+    ssoAccessNoPasswordWarning:
+      'Für dieses Konto ist kein lokales Passwort eingerichtet. Der SSO-Zugriff kann erst nach Einrichtung eines Passworts deaktiviert werden.',
     ssoAccess: 'Authentifizierung',
     enableSSO: 'SSO erforderlich machen',
     disableSSO: 'Passwortanmeldung erlauben',
@@ -312,6 +355,17 @@ export const adminUsersTranslations = {
       'Aucune identité SSO liée. Autorisez la connexion par mot de passe pour rétablir l’accès.',
 
     // Authentication method
+    ssoAccessAllowedLabel: 'Autorisé',
+    ssoAccessDisabledLabel: 'Désactivé',
+    allowSSOAccess: 'Autoriser l’accès SSO',
+    disableSSOAccess: 'Désactiver l’accès SSO',
+    ssoRequirementLabel: 'Exigence SSO',
+    ssoRequirementRequired: 'Obligatoire',
+    ssoRequirementOptional: 'Facultatif',
+    requireSSO: 'Rendre le SSO obligatoire',
+    makeSSOOptional: 'Rendre le SSO facultatif',
+    ssoAccessNoPasswordWarning:
+      'Aucun mot de passe local n’est configuré pour ce compte. L’accès SSO ne peut pas être désactivé avant la configuration d’un mot de passe.',
     ssoAccess: 'Authentification',
     enableSSO: 'Exiger le SSO',
     disableSSO: 'Autoriser la connexion par mot de passe',
@@ -390,6 +444,17 @@ export const adminUsersTranslations = {
       'Идентификатор SSO не связан. Разрешите вход по паролю, чтобы восстановить доступ.',
 
     // Authentication method
+    ssoAccessAllowedLabel: 'Разрешён',
+    ssoAccessDisabledLabel: 'Отключён',
+    allowSSOAccess: 'Разрешить доступ через SSO',
+    disableSSOAccess: 'Отключить доступ через SSO',
+    ssoRequirementLabel: 'Требование SSO',
+    ssoRequirementRequired: 'Обязательно',
+    ssoRequirementOptional: 'Необязательно',
+    requireSSO: 'Сделать SSO обязательным',
+    makeSSOOptional: 'Сделать SSO необязательным',
+    ssoAccessNoPasswordWarning:
+      'Для этой учётной записи не настроен локальный пароль. Доступ через SSO нельзя отключить, пока не будет настроен пароль.',
     ssoAccess: 'Способ аутентификации',
     enableSSO: 'Обязательный вход через SSO',
     disableSSO: 'Разрешить вход по паролю',

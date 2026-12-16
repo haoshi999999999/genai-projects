@@ -312,3 +312,78 @@
     padding: 10px 12px;
   }
 }
+
+/* =========================================
+   Password Setup Button
+   ========================================= */
+
+.admin-users-table .btn-password-setup {
+  padding: 7px 10px;
+  border: 1px solid #6d28d9;
+  border-radius: 5px;
+  background: #6d28d9;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.admin-users-table .btn-password-setup:hover:not(:disabled) {
+  background: #5b21b6;
+  border-color: #5b21b6;
+}
+
+.admin-users-table .btn-password-setup:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 2px;
+}
+
+.admin-users-table .btn-password-setup:disabled {
+  background: #6b7280;
+  border-color: #6b7280;
+  color: #ffffff;
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* =========================================
+   Password Setup Link Panel
+   ========================================= */
+
+.password-setup-link-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: min(360px, 100%);
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+}
+
+.password-setup-link-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.password-setup-link-panel input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px;
+  font-size: 0.8rem;
+}
+
+.password-setup-link-panel button {
+  align-self: flex-start;
+}
+
+.password-setup-link-panel small {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}

@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from mfa.router import create_mfa_router
 from sso.router import create_sso_router
+from password_setup.router import create_password_setup_router
 
 import jwt
 import secrets
@@ -494,6 +495,13 @@ app.include_router(
     )
 )
 
+app.include_router(
+    create_password_setup_router(
+        get_db_dependency=get_db,
+        require_admin_dependency=require_admin,
+    )
+)
+
 # ==================================================
 # 12. SESSION OWNERSHIP VALIDATION
 # ==================================================
@@ -766,34 +774,16 @@ async def get_login_policy(
         True when the account requires SSO authentication.
 
     sso_available:
-        True when SSO can be initiated for this email:
-        - Unknown email: allow SSO provisioning.
-        - Existing account: require an active account,
-          SSO enabled, and a linked identity for the
-          configured OIDC issuer.
+        True when SSO can be initiated for this email.
+
+    password_available:
+        True when an active account has a configured local
+        password and is permitted to use password authentication.
     """
 
     email = req.email.strip().lower()
 
-    # Read the existing application-wide SSO configuration.
     sso_settings = get_sso_settings()
-
-    # SSO globally disabled: no SSO authentication available.
-    if not sso_settings.enabled:
-        result = await db.execute(
-            select(User).where(
-                func.lower(User.email) == email
-            )
-        )
-
-        user = result.scalar_one_or_none()
-
-        return {
-            "sso_required": bool(
-                user and user.is_active and user.sso_enabled
-            ),
-            "sso_available": False,
-        }
 
     # Look up the local GenAI Core account.
     result = await db.execute(
@@ -805,19 +795,36 @@ async def get_login_policy(
     user = result.scalar_one_or_none()
 
     # Unknown email:
-    # Allow SSO so the OIDC flow can provision a new account.
+    # Allow SSO provisioning when global SSO is enabled.
     if user is None:
         return {
             "sso_required": False,
-            "sso_available": True,
+            "sso_available": sso_settings.enabled,
+            "password_available": False,
         }
 
     # Inactive account:
-    # Neither password nor SSO authentication is available.
+    # Neither authentication method is available.
     if not user.is_active:
         return {
             "sso_required": False,
             "sso_available": False,
+            "password_available": False,
+        }
+
+    # A local password is available only when:
+    # 1. A password hash exists.
+    # 2. SSO is not mandatory for this account.
+    password_available = bool(
+        user.password_hash and not user.sso_required
+    )
+
+    # Application-wide SSO is disabled.
+    if not sso_settings.enabled:
+        return {
+            "sso_required": user.sso_required,
+            "sso_available": False,
+            "password_available": password_available,
         }
 
     # Check whether this account has an identity linked
@@ -831,17 +838,15 @@ async def get_login_policy(
 
     identity_linked = identity_result.scalar_one_or_none() is not None
 
-    # SSO is available only when:
-    # 1. The account requires SSO.
-    # 2. The account has an identity linked to this issuer.
     sso_available = (
-        user.sso_enabled
+        user.sso_access_allowed
         and identity_linked
     )
 
     return {
-        "sso_required": user.sso_enabled,
+        "sso_required": user.sso_required,
         "sso_available": sso_available,
+        "password_available": password_available,
     }
 
 @app.post("/login")
@@ -866,7 +871,7 @@ async def login(
     if (
         not user
         or not user.is_active
-        or user.sso_enabled
+        or user.sso_required
         or not user.password_hash
         or not verify_password(
             req.password,
@@ -1001,7 +1006,7 @@ async def login_with_mfa(
         )
 
     # Revalidate account status and authentication policy.
-    if not user.is_active or user.sso_enabled:
+    if not user.is_active or user.sso_required:
         raise HTTPException(
             status_code=401,
             detail="This account cannot complete password authentication."

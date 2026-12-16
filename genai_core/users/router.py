@@ -125,7 +125,8 @@ def create_users_router(
 
         return await service.update_user_sso(
             user_id=user_id,
-            sso_enabled=request.sso_enabled
+            sso_access_allowed=request.sso_access_allowed,
+            sso_required=request.sso_required,
         )
 
 
