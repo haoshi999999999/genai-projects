@@ -13,6 +13,7 @@ from users.schemas import (
     DeleteUserResponse,
 )
 from users.security import hash_password
+from security.password_policy import validate_password
 
 
 logger = logging.getLogger(__name__)
@@ -75,6 +76,8 @@ class UserService(IUserService):
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Password is required."
             )
+
+        validate_password(request.password)
 
         # Check whether the account already exists.
         existing_user = await self.repository.get_by_email(email)
@@ -425,6 +428,8 @@ class UserService(IUserService):
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="Password cannot be empty."
                 )
+
+            validate_password(password)
 
             user.password_hash = hash_password(password)
 

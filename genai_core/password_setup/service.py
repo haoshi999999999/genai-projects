@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models import PasswordSetupToken, User
 from users.security import hash_password
+from security.password_policy import validate_password
 
 
 TOKEN_LIFETIME_MINUTES = 30
@@ -134,6 +135,8 @@ class PasswordSetupService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="A valid setup token and password are required.",
             )
+
+        validate_password(password)
 
         digest = _token_digest(token)
 

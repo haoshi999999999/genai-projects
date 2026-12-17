@@ -17,6 +17,10 @@ import {
 
 import { getSavedLanguage } from '../i18n/language'
 import { settingsTranslations } from '../i18n/settingsTranslations'
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from '../services/passwordPolicy'
 
 import './SettingsPage.css'
 
@@ -556,11 +560,14 @@ const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
                   setNewPassword(event.target.value)
                 }
                 autoComplete="new-password"
+                minLength={MIN_PASSWORD_LENGTH}
+                maxLength={MAX_PASSWORD_LENGTH}
                 required
                 disabled={
                   isUpdating || isDeleting || isSavingProfile
                 }
               />
+              <small>{t.passwordPolicy}</small>
             </div>
 
             <div className="settings-form-group">
@@ -576,6 +583,8 @@ const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
                   setConfirmPassword(event.target.value)
                 }
                 autoComplete="new-password"
+                minLength={MIN_PASSWORD_LENGTH}
+                maxLength={MAX_PASSWORD_LENGTH}
                 required
                 disabled={
                   isUpdating || isDeleting || isSavingProfile

@@ -28,6 +28,7 @@ from fastapi import (
     FastAPI,
     Depends,
     HTTPException,
+    Request,
     UploadFile,
     File,
     Form
@@ -44,6 +45,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 
 from groq import AsyncGroq, NotFoundError
+from redis.asyncio import Redis
+from redis.exceptions import RedisError
 
 from db.database import async_session
 from agent.agent import Agent
@@ -64,6 +67,16 @@ from mfa.service import (
     verify_login_totp_code,
     verify_recovery_code,
 )
+from security.rate_limit import (
+    clear_login_failures,
+    limit_requests,
+    login_failure_identity,
+    login_failures,
+    mfa_failures,
+    record_login_failure,
+    record_mfa_failure,
+)
+from security.password_policy import validate_password
 
 
 # ==================================================
@@ -118,6 +131,10 @@ if not SECRET_KEY:
 ALGORITHM = "HS256"
 
 ACCESS_TOKEN_EXPIRE_MINUTES = 60
+REDIS_URL = os.getenv(
+    "REDIS_URL",
+    "redis://127.0.0.1:6379/0",
+)
 
 password_hash = PasswordHash.recommended()
 
@@ -256,15 +273,35 @@ agent = Agent(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
+    redis_client = Redis.from_url(
+        REDIS_URL,
+        decode_responses=True,
+        socket_connect_timeout=2,
+        socket_timeout=2,
+    )
+
+    app.state.redis = redis_client
+
+    try:
+        await redis_client.ping()
+    except RedisError:
+        # Keep non-auth application routes available. Auth endpoints fail
+        # closed with 503 while the shared rate-limit store is unavailable.
+        logger.warning(
+            "Redis is unavailable; authentication endpoints will return 503."
+        )
+
     logger.info(
         "Starting GenAI Agent API."
     )
 
-    yield
-
-    logger.info(
-        "Shutting down GenAI Agent API."
-    )
+    try:
+        yield
+    finally:
+        await redis_client.aclose()
+        logger.info(
+            "Shutting down GenAI Agent API."
+        )
 
 
 app = FastAPI(
@@ -668,8 +705,17 @@ class SessionRequest(BaseModel):
 @app.post("/register")
 async def register(
     req: RegisterRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db)
 ):
+
+    await limit_requests(
+        request,
+        bucket="register",
+        identity="requests",
+        limit=5,
+        window_seconds=3600,
+    )
 
     email = req.email.strip().lower()
     first_name = req.first_name.strip()
@@ -690,6 +736,8 @@ async def register(
             status_code=400,
             detail="Password is required."
         )
+
+    validate_password(req.password)
 
     if not first_name or not last_name:
         raise HTTPException(
@@ -762,6 +810,7 @@ async def register(
 @app.post("/auth/login-policy")
 async def get_login_policy(
     req: LoginPolicyRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -780,6 +829,14 @@ async def get_login_policy(
         True when an active account has a configured local
         password and is permitted to use password authentication.
     """
+
+    await limit_requests(
+        request,
+        bucket="login-policy",
+        identity="requests",
+        limit=30,
+        window_seconds=60,
+    )
 
     email = req.email.strip().lower()
 
@@ -852,10 +909,37 @@ async def get_login_policy(
 @app.post("/login")
 async def login(
     req: LoginRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db)
 ):
 
     email = req.email.strip().lower()
+    client_ip = request.client.host if request.client else "unknown"
+    failure_identity = login_failure_identity(
+        client_ip,
+        email,
+        SECRET_KEY,
+    )
+
+    # A broad IP limit bounds attempts across many different email values.
+    await limit_requests(
+        request,
+        bucket="login",
+        identity="requests",
+        limit=30,
+        window_seconds=900,
+    )
+
+    failures, failure_ttl = await login_failures(
+        request,
+        failure_identity,
+    )
+    if failures >= 5:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many sign-in attempts. Please try again later.",
+            headers={"Retry-After": str(failure_ttl)},
+        )
 
     result = await db.execute(
         select(User).where(
@@ -878,10 +962,20 @@ async def login(
             user.password_hash
         )
     ):
+        await record_login_failure(
+            request,
+            failure_identity,
+            window_seconds=900,
+        )
         raise HTTPException(
             status_code=401,
             detail="Invalid credentials"
         )
+
+    await clear_login_failures(
+        request,
+        failure_identity,
+    )
 
     # --------------------------------------------------
     # 2. Upgrade legacy password hashes to Argon2
@@ -942,6 +1036,7 @@ async def login(
 @app.post("/login/mfa")
 async def login_with_mfa(
     req: MFALoginRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db)
 ):
     """
@@ -955,6 +1050,15 @@ async def login_with_mfa(
     """
 
     # --------------------------------------------------
+    # Apply an IP limit before doing token or code verification work.
+    await limit_requests(
+        request,
+        bucket="mfa-login",
+        identity="requests",
+        limit=20,
+        window_seconds=900,
+    )
+
     # 1. Validate the temporary MFA challenge token
     # --------------------------------------------------
 
@@ -981,10 +1085,28 @@ async def login_with_mfa(
 
         user_id = uuid.UUID(subject)
 
+        challenge_id = payload.get("jti")
+        if not isinstance(challenge_id, str) or not challenge_id:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid MFA challenge token.",
+            )
+
     except (jwt.InvalidTokenError, ValueError):
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired MFA challenge token."
+        )
+
+    failed_codes, failure_ttl = await mfa_failures(
+        request,
+        challenge_id,
+    )
+    if failed_codes >= 5:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many verification attempts. Please try again later.",
+            headers={"Retry-After": str(failure_ttl)},
         )
 
     # --------------------------------------------------
@@ -1051,6 +1173,11 @@ async def login_with_mfa(
         )
 
     if not verified:
+        await record_mfa_failure(
+            request,
+            challenge_id,
+            window_seconds=300,
+        )
         raise HTTPException(
             status_code=401,
             detail="Invalid or expired authentication code."

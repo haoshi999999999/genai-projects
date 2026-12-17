@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 from urllib.parse import parse_qs, urlsplit
@@ -279,7 +279,7 @@ async def test_complete_setup_rejects_unusable_token(
     with pytest.raises(HTTPException) as exc:
         await service.complete_setup(
             token="test-token",
-            password="new-password",
+            password="valid-password-for-test-123",
         )
 
     assert exc.value.status_code == 400
@@ -302,7 +302,7 @@ async def test_complete_setup_rejects_inactive_user():
     with pytest.raises(HTTPException) as exc:
         await service.complete_setup(
             token="test-token",
-            password="new-password",
+            password="valid-password-for-test-123",
         )
 
     assert exc.value.status_code == 400
@@ -324,7 +324,7 @@ async def test_complete_setup_rejects_account_with_existing_password():
     with pytest.raises(HTTPException) as exc:
         await service.complete_setup(
             token="test-token",
-            password="new-password",
+            password="valid-password-for-test-123",
         )
 
     assert exc.value.status_code == 409
@@ -339,7 +339,7 @@ async def test_complete_setup_rejects_unknown_token():
     with pytest.raises(HTTPException) as exc:
         await service.complete_setup(
             token="unknown-token",
-            password="new-password",
+            password="valid-password-for-test-123",
         )
 
     assert exc.value.status_code == 400
@@ -353,7 +353,7 @@ async def test_complete_setup_rejects_empty_credentials():
     with pytest.raises(HTTPException) as exc:
         await service.complete_setup(
             token="",
-            password="new-password",
+            password="valid-password-for-test-123",
         )
 
     assert exc.value.status_code == 400

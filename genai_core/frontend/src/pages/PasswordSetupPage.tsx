@@ -4,6 +4,10 @@ import { Link } from 'react-router-dom'
 import { completePasswordSetup, type SupportedLanguage } from '../services/api'
 import { getSavedLanguage } from '../i18n/language'
 import { passwordSetupTranslations } from '../i18n/passwordSetupTranslations'
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from '../services/passwordPolicy'
 import './PasswordSetupPage.css'
 
 function PasswordSetupPage() {
@@ -90,8 +94,11 @@ function PasswordSetupPage() {
                   autoComplete="new-password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
+                  minLength={MIN_PASSWORD_LENGTH}
+                  maxLength={MAX_PASSWORD_LENGTH}
                   required
                 />
+                <small>{t.passwordPolicy}</small>
 
                 <label htmlFor="setup-confirm-password">
                   {t.confirmPassword}
@@ -104,6 +111,8 @@ function PasswordSetupPage() {
                   onChange={(event) =>
                     setConfirmPassword(event.target.value)
                   }
+                  minLength={MIN_PASSWORD_LENGTH}
+                  maxLength={MAX_PASSWORD_LENGTH}
                   required
                 />
 
