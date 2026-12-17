@@ -1,6 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { registerUser } from '../services/api'
+import {
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from '../services/passwordPolicy'
 import './RegisterPage.css'
 
 type Language = 'en' | 'zh-CN' | 'zh-TW' | 'de' | 'fr' | 'ru'
@@ -26,6 +30,7 @@ const translations = {
     nameTooLong: 'Names cannot exceed 100 characters.',
     passwordMismatch: 'Passwords do not match.',
     passwordRequired: 'Please enter a password.',
+    passwordPolicy: 'Use 15–128 characters. Avoid common passwords.',
     success: 'Account created successfully. Please log in.',
   },
 
@@ -49,6 +54,7 @@ const translations = {
     nameTooLong: '名字和姓氏不能超过100个字符。',
     passwordMismatch: '两次输入的密码不一致。',
     passwordRequired: '请输入密码。',
+    passwordPolicy: '请使用15至128个字符，避免使用常见密码。',
     success: '账户创建成功，请登录。',
   },
 
@@ -72,6 +78,7 @@ const translations = {
     nameTooLong: '名字和姓氏不能超過100個字元。',
     passwordMismatch: '兩次輸入的密碼不一致。',
     passwordRequired: '請輸入密碼。',
+    passwordPolicy: '請使用15至128個字元，避免使用常見密碼。',
     success: '帳戶建立成功，請登入。',
   },
 
@@ -95,6 +102,7 @@ const translations = {
     nameTooLong: 'Namen dürfen maximal 100 Zeichen lang sein.',
     passwordMismatch: 'Die Passwörter stimmen nicht überein.',
     passwordRequired: 'Bitte geben Sie ein Passwort ein.',
+    passwordPolicy: 'Verwenden Sie 15–128 Zeichen. Vermeiden Sie häufige Passwörter.',
     success: 'Konto erfolgreich erstellt. Bitte anmelden.',
   },
 
@@ -118,6 +126,7 @@ const translations = {
     nameTooLong: 'Les noms ne peuvent pas dépasser 100 caractères.',
     passwordMismatch: 'Les mots de passe ne correspondent pas.',
     passwordRequired: 'Veuillez saisir un mot de passe.',
+    passwordPolicy: 'Utilisez 15 à 128 caractères. Évitez les mots de passe courants.',
     success: 'Compte créé avec succès. Veuillez vous connecter.',
   },
 
@@ -141,6 +150,7 @@ const translations = {
     nameTooLong: 'Имя и фамилия не должны превышать 100 символов.',
     passwordMismatch: 'Пароли не совпадают.',
     passwordRequired: 'Введите пароль.',
+    passwordPolicy: 'Используйте от 15 до 128 символов. Не используйте распространённые пароли.',
     success: 'Аккаунт успешно создан. Войдите в систему.',
   },
 }
@@ -303,8 +313,11 @@ function RegisterPage() {
               onChange={(event) => setPassword(event.target.value)}
               placeholder={t.passwordPlaceholder}
               autoComplete="new-password"
+              minLength={MIN_PASSWORD_LENGTH}
+              maxLength={MAX_PASSWORD_LENGTH}
               required
             />
+            <small>{t.passwordPolicy}</small>
           </div>
 
           <div className="register-form-group">
@@ -319,6 +332,8 @@ function RegisterPage() {
               onChange={(event) => setConfirmPassword(event.target.value)}
               placeholder={t.confirmPasswordPlaceholder}
               autoComplete="new-password"
+              minLength={MIN_PASSWORD_LENGTH}
+              maxLength={MAX_PASSWORD_LENGTH}
               required
             />
           </div>
