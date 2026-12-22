@@ -7,7 +7,10 @@ import {
   getLoginPolicy,
   isSSOEnabled,
   startSSOLogin,
+  getPasskeyAuthenticationOptions,
+  authenticateWithPasskey,
 } from '../services/api'
+import { getPasskeyAssertion } from '../services/webauthn'
 
 import './LoginPage.css'
 
@@ -51,6 +54,8 @@ const translations = {
       'MFA verification failed. Please try again.',
     passwordUnavailable:
       'No local password is configured for this account. Please contact your administrator.',
+    signInWithPasskey: 'Sign in with a passkey',
+    signingInWithPasskey: 'Waiting for your device...',
   },
 
   'zh-CN': {
@@ -88,6 +93,8 @@ const translations = {
     mfaVerificationFailed: '多重身份验证失败，请重试。',
     passwordUnavailable:
       '此账户尚未设置本地密码。请联系管理员。',
+    signInWithPasskey: '使用通行密钥登录',
+    signingInWithPasskey: '正在等待设备验证...',
   },
 
   'zh-TW': {
@@ -125,6 +132,8 @@ const translations = {
     mfaVerificationFailed: '多重要素驗證失敗，請重試。',
     passwordUnavailable:
       '此帳戶尚未設定本機密碼。請聯絡管理員。',
+    signInWithPasskey: '使用通行密鑰登入',
+    signingInWithPasskey: '正在等待裝置驗證...',
   },
 
   de: {
@@ -166,6 +175,8 @@ const translations = {
       'Authentifizierung fehlgeschlagen. Bitte versuchen Sie es erneut.',
     passwordUnavailable:
       'Für dieses Konto ist kein lokales Passwort eingerichtet. Bitte wenden Sie sich an Ihren Administrator.',
+    signInWithPasskey: 'Mit Passkey anmelden',
+    signingInWithPasskey: 'Warten auf Gerätebestätigung...',
   },
 
   fr: {
@@ -207,6 +218,8 @@ const translations = {
       'Échec de la vérification. Veuillez réessayer.',
     passwordUnavailable:
       'Aucun mot de passe local n’est configuré pour ce compte. Veuillez contacter votre administrateur.',
+    signInWithPasskey: 'Se connecter avec une clé d’accès',
+    signingInWithPasskey: 'En attente de la vérification de votre appareil...',
   },
 
   ru: {
@@ -247,6 +260,8 @@ const translations = {
       'Ошибка проверки. Пожалуйста, попробуйте снова.',
     passwordUnavailable:
       'Для этой учетной записи не настроен локальный пароль. Обратитесь к администратору.',
+    signInWithPasskey: 'Войти с помощью ключа доступа',
+    signingInWithPasskey: 'Ожидание подтверждения на устройстве...',
   },
 }
 
@@ -270,6 +285,7 @@ function LoginPage() {
   const [passwordAvailable, setPasswordAvailable] = useState(false)
 
   const [isLoading, setIsLoading] = useState(false)
+  const [isPasskeyLoading, setIsPasskeyLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
 
   // MFA challenge state
@@ -411,8 +427,6 @@ function LoginPage() {
       if ('access_token' in result) {
         sessionStorage.setItem('access_token', result.access_token)
 
-        console.log('Login successful!')
-
         navigate('/chat')
         return
       }
@@ -433,6 +447,44 @@ function LoginPage() {
       )
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  // Sign in with a passkey without a password.
+  // User verification is required.
+  const handlePasskeySignIn = async () => {
+    if (
+      !emailVerified ||
+      ssoRequired ||
+      isLoading ||
+      isPasskeyLoading
+    ) {
+      return
+    }
+
+    setErrorMessage('')
+    setIsPasskeyLoading(true)
+
+    try {
+      const options = await getPasskeyAuthenticationOptions(email)
+      const credential = await getPasskeyAssertion(options)
+
+      const result = await authenticateWithPasskey({
+        challenge_id: options.challenge_id,
+        credential,
+      })
+
+      sessionStorage.setItem('access_token', result.access_token)
+      navigate('/chat')
+    } catch (error) {
+      // Do not clear an existing access token when passkey authentication fails.
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : t.unexpectedError
+      )
+    } finally {
+      setIsPasskeyLoading(false)
     }
   }
 
@@ -462,8 +514,6 @@ function LoginPage() {
       // Clear temporary MFA challenge information.
       setChallengeToken('')
       setVerificationCode('')
-
-      console.log('MFA login successful!')
 
       navigate('/chat')
     } catch (error) {
@@ -619,9 +669,8 @@ function LoginPage() {
                   />
                 </div>
 
+                {/* Password authentication */}
                 {passwordAvailable && !ssoRequired && (
-
-                  /* Password authentication is available */
                   <form onSubmit={handleSubmit}>
 
                     <div className="form-group">
@@ -655,40 +704,51 @@ function LoginPage() {
                   </form>
                 )}
 
-                {/* Show OR only when both authentication methods are available. */}
-                {passwordAvailable &&
-                  !ssoRequired &&
-                  isSSOEnabled &&
-                  ssoAvailable && (
-                    <div
-                      className="sso-divider"
-                      role="separator"
-                      aria-label={t.or}
-                    >
-                      {t.or}
-                    </div>
-                  )}
+                {/* Passkey authentication */}
+                {!ssoRequired && (
+                  <button
+                    type="button"
+                    className="passkey-button"
+                    onClick={() => void handlePasskeySignIn()}
+                    disabled={isLoading || isPasskeyLoading}
+                  >
+                    {isPasskeyLoading
+                      ? t.signingInWithPasskey
+                      : t.signInWithPasskey}
+                  </button>
+                )}
 
-                {/* Explain why password login is not available. */}
+                {/* Divider between authentication methods */}
+                {!ssoRequired && ssoAvailable && isSSOEnabled && (
+                  <div
+                    className="sso-divider"
+                    role="separator"
+                    aria-label={t.or}
+                  >
+                    {t.or}
+                  </div>
+                )}
+
+                {/* Explain why password login is unavailable */}
                 {!ssoRequired && !passwordAvailable && (
                   <div className="info-message" role="status">
                     {t.passwordUnavailable}
                   </div>
                 )}
 
-                {/* SSO login is available when permitted by backend policy. */}
+                {/* SSO authentication */}
                 {isSSOEnabled && ssoAvailable && (
                   <button
                     type="button"
                     className="sso-button"
                     onClick={startSSOLogin}
-                    disabled={isLoading}
+                    disabled={isLoading || isPasskeyLoading}
                   >
                     {t.continueWithSSO}
                   </button>
                 )}
 
-                {/* SSO is mandatory but unavailable for this account */}
+                {/* SSO is mandatory but unavailable */}
                 {ssoRequired && !ssoAvailable && (
                   <div className="error-message" role="alert">
                     {t.ssoUnavailable}
@@ -699,7 +759,7 @@ function LoginPage() {
                   type="button"
                   className="register-link"
                   onClick={handleBackToEmail}
-                  disabled={isLoading}
+                  disabled={isLoading || isPasskeyLoading}
                 >
                   {t.back}
                 </button>

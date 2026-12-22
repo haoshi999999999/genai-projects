@@ -11,6 +11,7 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from mfa.router import create_mfa_router
+from passkeys.router import create_passkeys_router
 from sso.router import create_sso_router
 from password_setup.router import create_password_setup_router
 
@@ -521,6 +522,14 @@ app.include_router(
         get_current_user_dependency=get_current_user,
         require_admin_dependency=require_admin,
         get_db_dependency=get_db,
+    )
+)
+
+app.include_router(
+    create_passkeys_router(
+        get_current_user_dependency=get_current_user,
+        get_db_dependency=get_db,
+        access_token_factory=create_access_token,
     )
 )
 

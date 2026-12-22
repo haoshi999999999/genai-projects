@@ -13,7 +13,13 @@ import {
   confirmMFAEnrollment,
   disableMFA,
   regenerateRecoveryCodes,
+  getPasskeys,
+  getPasskeyRegistrationOptions,
+  registerPasskey,
+  deletePasskey,
+  type PasskeySummary,
 } from '../services/api'
+import { createPasskeyCredential } from '../services/webauthn'
 
 import { getSavedLanguage } from '../i18n/language'
 import { settingsTranslations } from '../i18n/settingsTranslations'
@@ -62,6 +68,12 @@ const [isDisablingMFA, setIsDisablingMFA] = useState(false)
 const [isGeneratingRecoveryCodes, setIsGeneratingRecoveryCodes] = useState(false)
 const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
 
+// Passkey management
+const [passkeys, setPasskeys] = useState<PasskeySummary[]>([])
+const [passkeyName, setPasskeyName] = useState('')
+const [isLoadingPasskeys, setIsLoadingPasskeys] = useState(true)
+const [isRegisteringPasskey, setIsRegisteringPasskey] = useState(false)
+
   // Account deletion
   const [isDeleting, setIsDeleting] = useState(false)
 
@@ -96,6 +108,74 @@ const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
 
     void loadAccount()
   }, [])
+
+  // Load passkeys for this signed-in account.
+  useEffect(() => {
+    const loadPasskeys = async () => {
+      try {
+        const result = await getPasskeys()
+        setPasskeys(result.passkeys)
+      } catch (error) {
+        setErrorMessage(
+          error instanceof Error ? error.message : t.passkeyError
+        )
+      } finally {
+        setIsLoadingPasskeys(false)
+      }
+    }
+
+    void loadPasskeys()
+  }, [])
+
+  const handleAddPasskey = async () => {
+    if (isRegisteringPasskey || isDeleting || !passkeyName.trim()) {
+      return
+    }
+
+    setErrorMessage('')
+    setSuccessMessage('')
+
+    try {
+      setIsRegisteringPasskey(true)
+      const options = await getPasskeyRegistrationOptions()
+      const credential = await createPasskeyCredential(options)
+      const result = await registerPasskey({
+        challenge_id: options.challenge_id,
+        credential,
+        name: passkeyName.trim(),
+      })
+      setPasskeys((current) => [...current, result.passkey])
+      setPasskeyName('')
+      setSuccessMessage(t.passkeyAdded)
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : t.passkeyError
+      )
+    } finally {
+      setIsRegisteringPasskey(false)
+    }
+  }
+
+  const handleDeletePasskey = async (passkey: PasskeySummary) => {
+    if (isDeleting || !window.confirm(t.removePasskeyConfirm)) {
+      return
+    }
+
+    setErrorMessage('')
+    setSuccessMessage('')
+
+    try {
+      await deletePasskey(passkey.passkey_id)
+      setPasskeys((current) =>
+        current.filter((item) => item.passkey_id !== passkey.passkey_id)
+      )
+      setSuccessMessage(t.passkeyRemoved)
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : t.passkeyError
+      )
+    }
+  }
 
   // Load MFA status independently from account information
   useEffect(() => {
@@ -602,6 +682,66 @@ const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
               {isUpdating ? t.updating : t.updatePassword}
             </button>
           </form>
+          </section>
+        )}
+
+        {!isLoading && !ssoRequired && (
+          <section className="settings-section">
+            <h2>{t.passkeysSection}</h2>
+            <p className="settings-description">
+              {t.passkeysDescription}
+            </p>
+
+            {isLoadingPasskeys ? (
+              <p>{t.loading}</p>
+            ) : (
+              <>
+                {passkeys.length === 0 ? (
+                  <p className="settings-description">{t.noPasskeys}</p>
+                ) : (
+                  <ul className="settings-passkey-list">
+                    {passkeys.map((passkey) => (
+                      <li key={passkey.passkey_id}>
+                        <span>{passkey.name}</span>
+                        <button
+                          type="button"
+                          className="settings-secondary-button"
+                          onClick={() => void handleDeletePasskey(passkey)}
+                          disabled={isDeleting || isRegisteringPasskey}
+                        >
+                          {t.removePasskey}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <div className="settings-form-group">
+                  <label htmlFor="passkey-name">{t.passkeyName}</label>
+                  <input
+                    id="passkey-name"
+                    type="text"
+                    value={passkeyName}
+                    onChange={(event) => setPasskeyName(event.target.value)}
+                    maxLength={80}
+                    autoComplete="off"
+                    disabled={isRegisteringPasskey || isDeleting}
+                  />
+                </div>
+                <button
+                  type="button"
+                  className="settings-primary-button"
+                  onClick={() => void handleAddPasskey()}
+                  disabled={
+                    isRegisteringPasskey ||
+                    isDeleting ||
+                    !passkeyName.trim()
+                  }
+                >
+                  {isRegisteringPasskey ? t.addingPasskey : t.addPasskey}
+                </button>
+              </>
+            )}
           </section>
         )}
 

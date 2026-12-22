@@ -29,6 +29,18 @@ export const settingsTranslations = {
     passwordUpdateError: 'Failed to update password.',
 
     // Multi-Factor Authentication
+    passkeysSection: 'Passkeys',
+    passkeysDescription:
+      'Sign in without a password using Windows Hello, Face ID, Touch ID, or another device passkey.',
+    passkeyName: 'Name this passkey',
+    noPasskeys: 'No passkeys are registered for this account.',
+    addPasskey: 'Add a passkey',
+    addingPasskey: 'Waiting for your device...',
+    removePasskey: 'Remove',
+    removePasskeyConfirm: 'Remove this passkey from your account?',
+    passkeyAdded: 'Passkey added successfully.',
+    passkeyRemoved: 'Passkey removed.',
+    passkeyError: 'Unable to manage passkeys.',
     mfaSection: 'Multi-Factor Authentication',
     mfaDescription:
       'Add an extra layer of security by requiring an authenticator code when signing in.',
@@ -106,6 +118,17 @@ export const settingsTranslations = {
     passwordUpdateError: '密码更新失败。',
 
     // Multi-Factor Authentication
+    passkeysSection: '通行密钥',
+    passkeysDescription: '使用 Windows Hello、Face ID、Touch ID 或其他设备通行密钥免密码登录。',
+    passkeyName: '为此通行密钥命名',
+    noPasskeys: '此账户尚未注册通行密钥。',
+    addPasskey: '添加通行密钥',
+    addingPasskey: '正在等待设备验证...',
+    removePasskey: '移除',
+    removePasskeyConfirm: '要从账户中移除此通行密钥吗？',
+    passkeyAdded: '通行密钥已添加。',
+    passkeyRemoved: '通行密钥已移除。',
+    passkeyError: '无法管理通行密钥。',
     mfaSection: '多重身份验证',
     mfaDescription:
       '通过登录时要求输入身份验证器代码，为账户增加一层安全保护。',
@@ -180,6 +203,17 @@ export const settingsTranslations = {
     passwordUpdateError: '密碼更新失敗。',
 
     // Multi-Factor Authentication
+    passkeysSection: '通行密鑰',
+    passkeysDescription: '使用 Windows Hello、Face ID、Touch ID 或其他裝置通行密鑰免密碼登入。',
+    passkeyName: '為此通行密鑰命名',
+    noPasskeys: '此帳戶尚未註冊通行密鑰。',
+    addPasskey: '新增通行密鑰',
+    addingPasskey: '正在等待裝置驗證...',
+    removePasskey: '移除',
+    removePasskeyConfirm: '要從帳戶中移除此通行密鑰嗎？',
+    passkeyAdded: '通行密鑰已新增。',
+    passkeyRemoved: '通行密鑰已移除。',
+    passkeyError: '無法管理通行密鑰。',
     mfaSection: '多重身分驗證',
     mfaDescription:
       '登入時要求輸入驗證器代碼，為您的帳戶增加一層安全保護。',
@@ -254,6 +288,18 @@ export const settingsTranslations = {
     passwordUpdateError: 'Passwort konnte nicht aktualisiert werden.',
 
     // Multi-Factor Authentication
+    passkeysSection: 'Passkeys',
+    passkeysDescription:
+      'Melden Sie sich ohne Passwort mit Windows Hello, Face ID, Touch ID oder einem anderen Geräte-Passkey an.',
+    passkeyName: 'Passkey benennen',
+    noPasskeys: 'Für dieses Konto sind keine Passkeys registriert.',
+    addPasskey: 'Passkey hinzufügen',
+    addingPasskey: 'Warten auf Gerätebestätigung...',
+    removePasskey: 'Entfernen',
+    removePasskeyConfirm: 'Diesen Passkey aus Ihrem Konto entfernen?',
+    passkeyAdded: 'Passkey erfolgreich hinzugefügt.',
+    passkeyRemoved: 'Passkey entfernt.',
+    passkeyError: 'Passkeys konnten nicht verwaltet werden.',
     mfaSection: 'Mehrstufige Authentifizierung',
     mfaDescription:
       'Erhöhen Sie die Sicherheit Ihres Kontos, indem Sie bei der Anmeldung einen Authentifizierungscode verlangen.',
@@ -331,6 +377,18 @@ export const settingsTranslations = {
     passwordUpdateError: 'Impossible de mettre à jour le mot de passe.',
 
     // Multi-Factor Authentication
+    passkeysSection: 'Clés d’accès',
+    passkeysDescription:
+      'Connectez-vous sans mot de passe avec Windows Hello, Face ID, Touch ID ou une autre clé d’accès.',
+    passkeyName: 'Nom de cette clé d’accès',
+    noPasskeys: 'Aucune clé d’accès n’est enregistrée pour ce compte.',
+    addPasskey: 'Ajouter une clé d’accès',
+    addingPasskey: 'En attente de la vérification de votre appareil...',
+    removePasskey: 'Supprimer',
+    removePasskeyConfirm: 'Supprimer cette clé d’accès de votre compte ?',
+    passkeyAdded: 'Clé d’accès ajoutée.',
+    passkeyRemoved: 'Clé d’accès supprimée.',
+    passkeyError: 'Impossible de gérer les clés d’accès.',
     mfaSection: 'Authentification multifacteur',
     mfaDescription:
       'Renforcez la sécurité de votre compte en exigeant un code d’authentification lors de la connexion.',
@@ -408,6 +466,18 @@ export const settingsTranslations = {
     passwordUpdateError: 'Не удалось обновить пароль.',
 
     // Multi-Factor Authentication
+    passkeysSection: 'Ключи доступа',
+    passkeysDescription:
+      'Входите без пароля с помощью Windows Hello, Face ID, Touch ID или другого ключа доступа.',
+    passkeyName: 'Название ключа доступа',
+    noPasskeys: 'Для этой учетной записи ключи доступа не зарегистрированы.',
+    addPasskey: 'Добавить ключ доступа',
+    addingPasskey: 'Ожидание подтверждения на устройстве...',
+    removePasskey: 'Удалить',
+    removePasskeyConfirm: 'Удалить этот ключ доступа из учетной записи?',
+    passkeyAdded: 'Ключ доступа добавлен.',
+    passkeyRemoved: 'Ключ доступа удален.',
+    passkeyError: 'Не удалось управлять ключами доступа.',
     mfaSection: 'Многофакторная аутентификация',
     mfaDescription:
       'Повышает безопасность аккаунта, требуя код аутентификатора при входе.',
