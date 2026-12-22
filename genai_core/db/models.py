@@ -9,6 +9,8 @@ from sqlalchemy import (
     Integer,
     BigInteger,
     Boolean,
+    LargeBinary,
+    JSON,
     UniqueConstraint,
     func,
 )
@@ -81,9 +83,15 @@ class User(Base):
     )
 
     mfa_recovery_codes = relationship(
-    "UserMFARecoveryCode",
-    back_populates="user",
-    cascade="all, delete-orphan",
+        "UserMFARecoveryCode",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+    passkeys = relationship(
+        "PasskeyCredential",
+        back_populates="user",
+        cascade="all, delete-orphan",
     )
 
     external_identities = relationship(
@@ -186,6 +194,57 @@ class UserMFARecoveryCode(Base):
     user = relationship(
         "User",
         back_populates="mfa_recovery_codes",
+    )
+
+
+class PasskeyCredential(Base):
+    __tablename__ = "passkey_credentials"
+
+    passkey_id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    user_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("users.user_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    # WebAuthn credential IDs and public keys are binary values.
+    credential_id = Column(
+        LargeBinary,
+        nullable=False,
+        unique=True,
+    )
+    public_key = Column(
+        LargeBinary,
+        nullable=False,
+    )
+    sign_count = Column(
+        BigInteger,
+        nullable=False,
+        default=0,
+        server_default="0",
+    )
+
+    name = Column(String(80), nullable=False)
+    transports = Column(JSON, nullable=False, default=list)
+    device_type = Column(String(32), nullable=True)
+    backed_up = Column(Boolean, nullable=False, default=False, server_default="false")
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+    last_used_at = Column(DateTime(timezone=True), nullable=True)
+
+    user = relationship(
+        "User",
+        back_populates="passkeys",
     )
 
 class ExternalIdentity(Base):

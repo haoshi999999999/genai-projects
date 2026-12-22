@@ -187,6 +187,33 @@ export interface RecoveryCodesResponse {
   recovery_codes: string[]
 }
 
+export interface PasskeySummary {
+  passkey_id: string
+  name: string
+  created_at: string
+  last_used_at: string | null
+}
+
+export interface PasskeyOptionsResponse {
+  challenge_id: string
+  options: Record<string, unknown>
+}
+
+export interface PasskeyListResponse {
+  passkeys: PasskeySummary[]
+}
+
+export interface PasskeyCreatedResponse {
+  status: string
+  passkey: PasskeySummary
+}
+
+export interface PasskeyLoginResponse {
+  status: string
+  access_token: string
+  token_type: string
+}
+
 
 // ==================================================
 // Document Interfaces
@@ -1028,6 +1055,111 @@ export async function resetUserMFA(
   }
 
   return await response.json()
+}
+
+// ==================================================
+// Passkey / WebAuthn APIs
+// ==================================================
+
+export async function getPasskeys(): Promise<PasskeyListResponse> {
+  const response = await fetch(`${API_BASE_URL}/passkeys`, {
+    method: 'GET',
+    headers: getAuthHeaders(),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+    throw new Error(errorData?.detail || 'Failed to load passkeys.')
+  }
+
+  return await response.json()
+}
+
+export async function getPasskeyRegistrationOptions(): Promise<PasskeyOptionsResponse> {
+  const response = await fetch(`${API_BASE_URL}/passkeys/registration/options`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+    throw new Error(errorData?.detail || 'Could not start passkey setup.')
+  }
+
+  return await response.json()
+}
+
+export async function registerPasskey(
+  request: {
+    challenge_id: string
+    credential: Record<string, unknown>
+    name: string
+  }
+): Promise<PasskeyCreatedResponse> {
+  const response = await fetch(`${API_BASE_URL}/passkeys/registration/verify`, {
+    method: 'POST',
+    headers: {
+      ...getAuthHeaders(),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(request),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+    throw new Error(errorData?.detail || 'Could not register this passkey.')
+  }
+
+  return await response.json()
+}
+
+export async function getPasskeyAuthenticationOptions(
+  email: string
+): Promise<PasskeyOptionsResponse> {
+  const response = await fetch(`${API_BASE_URL}/passkeys/authentication/options`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+    throw new Error(errorData?.detail || 'Could not start passkey sign-in.')
+  }
+
+  return await response.json()
+}
+
+export async function authenticateWithPasskey(
+  request: {
+    challenge_id: string
+    credential: Record<string, unknown>
+  }
+): Promise<PasskeyLoginResponse> {
+  const response = await fetch(`${API_BASE_URL}/passkeys/authentication/verify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+    throw new Error(errorData?.detail || 'Passkey sign-in failed.')
+  }
+
+  return await response.json()
+}
+
+export async function deletePasskey(passkeyId: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/passkeys/${passkeyId}`, {
+    method: 'DELETE',
+    headers: getAuthHeaders(),
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+    throw new Error(errorData?.detail || 'Could not remove this passkey.')
+  }
 }
 
 // ==================================================
