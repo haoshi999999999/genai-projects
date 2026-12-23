@@ -1,4 +1,4 @@
-import logging
+﻿import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any
 from urllib.parse import urlsplit
@@ -24,6 +24,8 @@ from sso.crypto import (
 from sso.repository import (
     DefaultRoleNotFoundError,
     EmailAlreadyExistsError,
+    IdentityAlreadyLinkedError,
+    LinkTargetUnavailableError,
     SSORepository,
 )
 
@@ -163,9 +165,28 @@ class SSOService:
         self,
         browser_binding: str,
         force_reauthentication: bool = False,
+        purpose: str = "login",
+        user_id: UUID | None = None,
     ) -> str:
         if not self.settings.enabled:
             raise SSOAuthenticationError("SSO is disabled.")
+
+        # Validate transaction purpose before performing any
+        # browser-binding checks or contacting the identity provider.
+        if purpose not in {"login", "link"}:
+            raise SSOAuthenticationError(
+                "Invalid SSO transaction purpose."
+            )
+
+        if purpose == "link" and user_id is None:
+            raise SSOAuthenticationError(
+                "An authenticated user is required for account linking."
+            )
+
+        if purpose == "login" and user_id is not None:
+            raise SSOAuthenticationError(
+                "Invalid login transaction."
+            )
 
         if not browser_binding:
             raise SSOAuthenticationError(
@@ -227,6 +248,8 @@ class SSOService:
                 datetime.now(timezone.utc)
                 + TRANSACTION_LIFETIME
             ),
+            purpose=purpose,
+            user_id=user_id,
         )
 
         # The authorization transaction must be durable before
@@ -234,6 +257,25 @@ class SSOService:
         await self.db.commit()
 
         return str(authorization_url)
+
+    async def begin_link(
+        self,
+        user_id: UUID,
+        browser_binding: str,
+    ) -> str:
+        """
+        Start an authenticated external-identity linking flow.
+
+        The target user ID comes from the authenticated backend
+        dependency, never from browser-provided request data.
+        """
+
+        return await self.begin_login(
+            browser_binding=browser_binding,
+            force_reauthentication=True,
+            purpose="link",
+            user_id=user_id,
+        )
 
     # ---------------------------------------------------------
     # Consume a failed/cancelled provider authorization
@@ -580,7 +622,7 @@ class SSOService:
         code: str,
         state: str,
         browser_binding: str,
-    ) -> str:
+    ) -> str | None:
         if not code or not state or not browser_binding:
             raise SSOAuthenticationError(
                 "The SSO callback is missing required information."
@@ -604,6 +646,8 @@ class SSOService:
         transaction_nonce = transaction.nonce
         encrypted_verifier = transaction.code_verifier_encrypted
         redirect_uri = transaction.redirect_uri
+        transaction_purpose = transaction.purpose
+        transaction_user_id = transaction.user_id
 
         # Consume state before making outbound requests. A callback
         # cannot replay the same authorization transaction.
@@ -632,6 +676,80 @@ class SSOService:
             nonce=transaction_nonce,
             metadata=metadata,
         )
+
+        # -----------------------------------------------------
+        # Account-linking transaction
+        # -----------------------------------------------------
+
+        if transaction_purpose == "link":
+            if transaction_user_id is None:
+                raise SSOAuthenticationError(
+                    "The account-linking transaction is invalid."
+                )
+
+            try:
+                await self.repository.link_external_identity(
+                    user_id=transaction_user_id,
+                    issuer=claims["iss"],
+                    subject=claims["sub"],
+                )
+
+                await self.db.commit()
+
+                logger.info(
+                    "An external identity was linked to a local account."
+                )
+
+                # Linking is not authentication. Do not issue
+                # an exchange code or a new application session.
+                return None
+
+            except IdentityAlreadyLinkedError as exc:
+                await self.db.rollback()
+
+                raise SSOAuthenticationError(
+                    "This identity is already linked to another account."
+                ) from exc
+
+            except LinkTargetUnavailableError as exc:
+                await self.db.rollback()
+
+                raise SSOAuthenticationError(
+                    "The local account is unavailable for linking."
+                ) from exc
+
+            except IntegrityError as exc:
+                # Protect against concurrent linking attempts.
+                await self.db.rollback()
+
+                existing_user = (
+                    await self.repository.get_user_by_external_identity(
+                        issuer=claims["iss"],
+                        subject=claims["sub"],
+                    )
+                )
+
+                if (
+                    existing_user is not None
+                    and existing_user.user_id == transaction_user_id
+                    and existing_user.is_active
+                ):
+                    # Another request linked the same identity
+                    # to this same account. Treat as idempotent.
+                    return None
+
+                raise SSOAuthenticationError(
+                    "This identity could not be linked to the account."
+                ) from exc
+
+        # -----------------------------------------------------
+        # Normal SSO login transaction
+        # -----------------------------------------------------
+
+        if transaction_purpose != "login":
+            raise SSOAuthenticationError(
+                "The SSO transaction purpose is invalid."
+            )
 
         user = await self._resolve_local_user(claims)
 

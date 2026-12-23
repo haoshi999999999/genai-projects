@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 
 import PageNavigation from '../components/PageNavigation'
@@ -17,8 +17,11 @@ import {
   getPasskeyRegistrationOptions,
   registerPasskey,
   deletePasskey,
+  startSSOLink,
+  isSSOEnabled,
   type PasskeySummary,
 } from '../services/api'
+
 import { createPasskeyCredential } from '../services/webauthn'
 
 import { getSavedLanguage } from '../i18n/language'
@@ -32,6 +35,7 @@ import './SettingsPage.css'
 
 function SettingsPage() {
   const navigate = useNavigate()
+  const location = useLocation()
 
   // Load saved language preference
   const language = getSavedLanguage()
@@ -47,6 +51,10 @@ function SettingsPage() {
   // Authentication and password availability
   const [passwordConfigured, setPasswordConfigured] = useState(false)
   const [ssoRequired, setSsoRequired] = useState(false)
+
+  // SSO identity linking
+  const [identityLinked, setIdentityLinked] = useState(false)
+  const [isLinkingSSO, setIsLinkingSSO] = useState(false)
 
   // Password form
   const [newPassword, setNewPassword] = useState('')
@@ -95,6 +103,7 @@ const [isRegisteringPasskey, setIsRegisteringPasskey] = useState(false)
         setLastName(result.last_name ?? '')
         setPasswordConfigured(result.password_configured)
         setSsoRequired(result.sso_required)
+        setIdentityLinked(result.identity_linked)
       } catch (error) {
         setErrorMessage(
           error instanceof Error
@@ -108,6 +117,19 @@ const [isRegisteringPasskey, setIsRegisteringPasskey] = useState(false)
 
     void loadAccount()
   }, [])
+
+  // Display success after returning from the SSO identity-link callback.
+  useEffect(() => {
+    if (location.state?.ssoLinkSuccess) {
+      setSuccessMessage(t.ssoLinkSuccess)
+
+      // Clear navigation state to prevent repeated messages on refresh.
+      navigate(location.pathname, {
+        replace: true,
+        state: null,
+      })
+    }
+  }, [location, navigate, t])
 
   // Load passkeys for this signed-in account.
   useEffect(() => {
@@ -472,6 +494,32 @@ const [isRegisteringPasskey, setIsRegisteringPasskey] = useState(false)
     }
   }
 
+  // Start linking the current GenAI Core account to an SSO identity.
+  const handleLinkSSO = async () => {
+    if (isLinkingSSO || isDeleting) {
+      return
+    }
+
+    setErrorMessage('')
+    setSuccessMessage('')
+
+    try {
+      setIsLinkingSSO(true)
+
+      // Uses the current GenAI Core access token.
+      // The API redirects the browser to the SSO provider.
+      await startSSOLink()
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : t.ssoLinkError
+      )
+
+      setIsLinkingSSO(false)
+    }
+  }
+
   // Permanently delete account
   const handleAccountDeletion = async () => {
     if (
@@ -616,6 +664,40 @@ const [isRegisteringPasskey, setIsRegisteringPasskey] = useState(false)
             </form>
           )}
         </section>
+
+        {/* SSO Identity Linking */}
+        {!isLoading && isSSOEnabled && (
+          <section className="settings-section">
+            <h2>{t.ssoSection}</h2>
+
+            <p className="settings-description">
+              {t.ssoDescription}
+            </p>
+
+            {identityLinked ? (
+              <div className="settings-mfa-status">
+                <strong>{t.ssoLinked}</strong>
+              </div>
+            ) : (
+              <>
+                <p className="settings-description">
+                  {t.ssoNotLinked}
+                </p>
+
+                <button
+                  type="button"
+                  className="settings-primary-button"
+                  onClick={() => void handleLinkSSO()}
+                  disabled={isLinkingSSO || isDeleting}
+                >
+                  {isLinkingSSO
+                    ? t.linkingSSO
+                    : t.linkSSOAccount}
+                </button>
+              </>
+            )}
+          </section>
+        )}
 
         {/* Change Password - only for accounts with an eligible local password */}
         {passwordConfigured && !ssoRequired && (

@@ -324,7 +324,7 @@ app.add_middleware(
         "http://localhost:5174",
         "http://127.0.0.1:5174",
     ],
-    allow_credentials=False,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"]
 )
@@ -536,6 +536,7 @@ app.include_router(
 app.include_router(
     create_sso_router(
         get_db_dependency=get_db,
+        get_current_user_dependency=get_current_user,
         access_token_factory=create_access_token,
         mfa_challenge_token_factory=create_mfa_challenge_token,
     )

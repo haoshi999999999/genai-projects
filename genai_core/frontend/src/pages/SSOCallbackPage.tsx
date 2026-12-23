@@ -9,20 +9,21 @@ function SSOCallbackPage() {
   const [errorMessage, setErrorMessage] = useState('')
 
   useEffect(() => {
-    // Prevent duplicate exchange attempts during React StrictMode
-    // effect re-execution in development.
+    // Prevent duplicate processing during React StrictMode.
     if (started.current) {
       return
     }
 
     started.current = true
 
-    async function completeSSOLogin() {
+    async function completeSSOCallback() {
       const params = new URLSearchParams(window.location.search)
+
       const code = params.get('code')
+      const linked = params.get('linked') === 'true'
       const providerError = params.get('error')
 
-      // Remove the one-time code from the browser address bar immediately.
+      // Remove callback parameters from the address bar.
       window.history.replaceState(
         {},
         document.title,
@@ -30,12 +31,29 @@ function SSOCallbackPage() {
       )
 
       if (providerError) {
-        setErrorMessage('SSO authentication was cancelled or unsuccessful.')
+        setErrorMessage(
+          'SSO authentication was cancelled or unsuccessful.'
+        )
         return
       }
 
+      // Identity linking does not require an exchange code.
+      // Preserve the user's existing GenAI Core access token.
+      if (linked) {
+        navigate('/settings', {
+          replace: true,
+          state: {
+            ssoLinkSuccess: true,
+          },
+        })
+        return
+      }
+
+      // Normal SSO login requires an exchange code.
       if (!code) {
-        setErrorMessage('The SSO callback did not contain an exchange code.')
+        setErrorMessage(
+          'The SSO callback did not contain an exchange code.'
+        )
         return
       }
 
@@ -44,7 +62,9 @@ function SSOCallbackPage() {
 
         if (result.mfa_required) {
           if (!result.challenge_token) {
-            throw new Error('The SSO response did not contain an MFA challenge.')
+            throw new Error(
+              'The SSO response did not contain an MFA challenge.'
+            )
           }
 
           sessionStorage.removeItem('access_token')
@@ -60,11 +80,16 @@ function SSOCallbackPage() {
         }
 
         if (!result.access_token) {
-          throw new Error('The SSO response did not contain an access token.')
+          throw new Error(
+            'The SSO response did not contain an access token.'
+          )
         }
 
         // This is the GenAI Core JWT, not a Keycloak token.
-        sessionStorage.setItem('access_token', result.access_token)
+        sessionStorage.setItem(
+          'access_token',
+          result.access_token
+        )
 
         navigate('/chat', { replace: true })
       } catch (error) {
@@ -76,7 +101,7 @@ function SSOCallbackPage() {
       }
     }
 
-    void completeSSOLogin()
+    void completeSSOCallback()
   }, [navigate])
 
   return (
@@ -99,7 +124,9 @@ function SSOCallbackPage() {
             </button>
           </>
         ) : (
-          <p role="status">Completing SSO authentication...</p>
+          <p role="status">
+            Completing SSO authentication...
+          </p>
         )}
       </div>
     </div>

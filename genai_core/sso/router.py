@@ -1,7 +1,7 @@
 ﻿import logging
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +24,7 @@ BROWSER_COOKIE_MAX_AGE = 600
 
 def create_sso_router(
     get_db_dependency,
+    get_current_user_dependency,
     access_token_factory,
     mfa_challenge_token_factory,
 ):
@@ -104,6 +105,56 @@ def create_sso_router(
             db=db,
             force_reauthentication=True,
         )
+
+
+    # ---------------------------------------------------------
+    # Authenticated external identity linking
+    # ---------------------------------------------------------
+
+    @router.post("/link")
+    async def link_sso_identity(
+        request: Request,
+        response: Response,
+        current_user=Depends(get_current_user_dependency),
+        db: AsyncSession = Depends(get_db_dependency),
+    ):
+        service = get_service(db)
+
+        browser_binding = generate_random_token()
+
+        try:
+            authorization_url = await service.begin_link(
+                user_id=current_user.user_id,
+                browser_binding=browser_binding,
+            )
+
+        except SSOAuthenticationError as exc:
+            logger.warning(
+                "Unable to start SSO identity linking."
+            )
+
+            raise HTTPException(
+                status_code=503,
+                detail="Unable to start identity linking.",
+            ) from exc
+
+        response.set_cookie(
+            key=BROWSER_COOKIE_NAME,
+            value=browser_binding,
+            max_age=BROWSER_COOKIE_MAX_AGE,
+            httponly=True,
+            secure=request.url.scheme == "https",
+            samesite="lax",
+            path=BROWSER_COOKIE_PATH,
+        )
+
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Pragma"] = "no-cache"
+
+        return {
+            "authorization_url": authorization_url,
+        }
+
 
     # ---------------------------------------------------------
     # Existing SSO callback
@@ -200,6 +251,28 @@ def create_sso_router(
             _clear_browser_cookie(response, request)
             return response
 
+        # Account linking succeeds without an exchange code.
+        if exchange_code is None:
+            redirect_url = _append_query(
+                settings.frontend_callback_url,
+                {"linked": "true"},
+            )
+
+            response = RedirectResponse(
+                url=redirect_url,
+                status_code=302,
+            )
+
+            _clear_browser_cookie(response, request)
+
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["Pragma"] = "no-cache"
+            response.headers["Referrer-Policy"] = "no-referrer"
+
+            return response
+
+        # Normal SSO login continues using the existing
+        # single-use exchange-code mechanism.
         redirect_url = _append_query(
             settings.frontend_callback_url,
             {"code": exchange_code},
