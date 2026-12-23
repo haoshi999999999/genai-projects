@@ -24,6 +24,14 @@ class DefaultRoleNotFoundError(Exception):
     """The required local default user role does not exist."""
 
 
+class IdentityAlreadyLinkedError(Exception):
+    """The external identity is already linked to another local account."""
+
+
+class LinkTargetUnavailableError(Exception):
+    """The local account is unavailable for identity linking."""
+
+
 class SSORepository:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -42,10 +50,27 @@ class SSORepository:
         browser_binding_hash: str,
         redirect_uri: str,
         expires_at: datetime,
+        purpose: str = "login",
+        user_id: Optional[UUID] = None,
     ) -> SSOTransaction:
+        if purpose not in {"login", "link"}:
+            raise ValueError("Invalid SSO transaction purpose.")
+
+        if purpose == "link" and user_id is None:
+            raise ValueError(
+                "A user ID is required for identity-linking transactions."
+            )
+
+        if purpose == "login" and user_id is not None:
+            raise ValueError(
+                "Login transactions cannot be bound to a local user."
+            )
+
         transaction = SSOTransaction(
             provider_name=provider_name,
             issuer=issuer,
+            purpose=purpose,
+            user_id=user_id,
             state_hash=state_hash,
             nonce=nonce,
             code_verifier_encrypted=code_verifier_encrypted,
@@ -140,6 +165,69 @@ class SSORepository:
         identity = result.scalar_one_or_none()
 
         return identity.user if identity else None
+
+
+    async def link_external_identity(
+        self,
+        user_id: UUID,
+        issuer: str,
+        subject: str,
+    ) -> bool:
+        """
+        Link an OIDC identity to an existing local account.
+
+        Returns:
+            True: A new identity association was created.
+            False: The identity was already linked to this user.
+
+        Raises:
+            LinkTargetUnavailableError:
+                The local account does not exist or is disabled.
+
+            IdentityAlreadyLinkedError:
+                The external identity belongs to another account.
+
+        This method flushes but does not commit.
+        """
+
+        user_statement = select(User.user_id).where(
+            User.user_id == user_id,
+            User.is_active.is_(True),
+        )
+
+        user_result = await self.db.execute(user_statement)
+
+        if user_result.scalar_one_or_none() is None:
+            raise LinkTargetUnavailableError(
+                "The local account is unavailable."
+            )
+
+        identity_statement = select(ExternalIdentity).where(
+            ExternalIdentity.issuer == issuer,
+            ExternalIdentity.subject == subject,
+        )
+
+        identity_result = await self.db.execute(identity_statement)
+        existing_identity = identity_result.scalar_one_or_none()
+
+        if existing_identity is not None:
+            if existing_identity.user_id == user_id:
+                return False
+
+            raise IdentityAlreadyLinkedError(
+                "This external identity belongs to another account."
+            )
+
+        identity = ExternalIdentity(
+            user_id=user_id,
+            issuer=issuer,
+            subject=subject,
+        )
+
+        self.db.add(identity)
+        await self.db.flush()
+
+        return True
 
     # ---------------------------------------------------------
     # SSO user provisioning

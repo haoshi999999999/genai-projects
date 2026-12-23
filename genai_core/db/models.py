@@ -322,6 +322,23 @@ class SSOTransaction(Base):
         nullable=False,
     )
 
+    # Purpose of this OIDC transaction: login or link.
+    purpose = Column(
+        String(20),
+        nullable=False,
+        default="login",
+        server_default="login",
+    )
+
+    # Local account initiating an authenticated SSO identity-linking flow.
+    # NULL for normal SSO login transactions.
+    user_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("users.user_id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
+
     # SHA-256 hash of the original OAuth state.
     state_hash = Column(
         String(64),
@@ -368,6 +385,7 @@ class SSOTransaction(Base):
         DateTime(timezone=True),
         nullable=True,
     )
+
 
 
 class Session(Base):

@@ -28,6 +28,17 @@ export const settingsTranslations = {
     passwordUpdated: 'Password updated successfully.',
     passwordUpdateError: 'Failed to update password.',
 
+    // SSO Identity Linking
+    ssoSection: 'SSO Identity',
+    ssoDescription:
+      'Link your GenAI Core account to an external SSO identity. You will be asked to authenticate with your SSO provider.',
+    ssoLinked: 'Your account is linked to an SSO identity.',
+    ssoNotLinked: 'No SSO identity is linked to this account.',
+    linkSSOAccount: 'Link SSO Account',
+    linkingSSO: 'Redirecting to your SSO provider...',
+    ssoLinkSuccess: 'Your SSO identity was linked successfully.',
+    ssoLinkError: 'Unable to link your SSO identity. Please try again.',
+
     // Multi-Factor Authentication
     passkeysSection: 'Passkeys',
     passkeysDescription:
@@ -117,6 +128,17 @@ export const settingsTranslations = {
     passwordUpdated: '密码更新成功。',
     passwordUpdateError: '密码更新失败。',
 
+    // SSO Identity Linking
+    ssoSection: '单点登录身份',
+    ssoDescription:
+      '将您的 GenAI Core 账户关联到外部单点登录身份。您需要通过单点登录提供商进行身份验证。',
+    ssoLinked: '您的账户已关联单点登录身份。',
+    ssoNotLinked: '此账户尚未关联单点登录身份。',
+    linkSSOAccount: '关联单点登录账户',
+    linkingSSO: '正在跳转到单点登录提供商...',
+    ssoLinkSuccess: '单点登录身份关联成功。',
+    ssoLinkError: '无法关联单点登录身份，请重试。',
+
     // Multi-Factor Authentication
     passkeysSection: '通行密钥',
     passkeysDescription: '使用 Windows Hello、Face ID、Touch ID 或其他设备通行密钥免密码登录。',
@@ -202,6 +224,17 @@ export const settingsTranslations = {
     passwordUpdated: '密碼更新成功。',
     passwordUpdateError: '密碼更新失敗。',
 
+    // SSO Identity Linking
+    ssoSection: '單一登入身分',
+    ssoDescription:
+      '將您的 GenAI Core 帳戶連結至外部單一登入身分。您需要透過單一登入提供者進行身分驗證。',
+    ssoLinked: '您的帳戶已連結單一登入身分。',
+    ssoNotLinked: '此帳戶尚未連結單一登入身分。',
+    linkSSOAccount: '連結單一登入帳戶',
+    linkingSSO: '正在重新導向至單一登入提供者...',
+    ssoLinkSuccess: '單一登入身分連結成功。',
+    ssoLinkError: '無法連結單一登入身分，請重試。',
+
     // Multi-Factor Authentication
     passkeysSection: '通行密鑰',
     passkeysDescription: '使用 Windows Hello、Face ID、Touch ID 或其他裝置通行密鑰免密碼登入。',
@@ -286,6 +319,17 @@ export const settingsTranslations = {
     passwordMismatch: 'Die Passwörter stimmen nicht überein.',
     passwordUpdated: 'Passwort erfolgreich aktualisiert.',
     passwordUpdateError: 'Passwort konnte nicht aktualisiert werden.',
+
+    // SSO Identity Linking
+    ssoSection: 'SSO-Identität',
+    ssoDescription:
+      'Verknüpfen Sie Ihr GenAI Core-Konto mit einer externen SSO-Identität. Sie müssen sich bei Ihrem SSO-Anbieter authentifizieren.',
+    ssoLinked: 'Ihr Konto ist mit einer SSO-Identität verknüpft.',
+    ssoNotLinked: 'Mit diesem Konto ist keine SSO-Identität verknüpft.',
+    linkSSOAccount: 'SSO-Konto verknüpfen',
+    linkingSSO: 'Weiterleitung zu Ihrem SSO-Anbieter...',
+    ssoLinkSuccess: 'Ihre SSO-Identität wurde erfolgreich verknüpft.',
+    ssoLinkError: 'Die SSO-Identität konnte nicht verknüpft werden. Bitte versuchen Sie es erneut.',
 
     // Multi-Factor Authentication
     passkeysSection: 'Passkeys',
@@ -376,6 +420,17 @@ export const settingsTranslations = {
     passwordUpdated: 'Mot de passe mis à jour avec succès.',
     passwordUpdateError: 'Impossible de mettre à jour le mot de passe.',
 
+    // SSO Identity Linking
+    ssoSection: 'Identité SSO',
+    ssoDescription:
+      'Associez votre compte GenAI Core à une identité SSO externe. Vous devrez vous authentifier auprès de votre fournisseur SSO.',
+    ssoLinked: 'Votre compte est associé à une identité SSO.',
+    ssoNotLinked: 'Aucune identité SSO n’est associée à ce compte.',
+    linkSSOAccount: 'Associer un compte SSO',
+    linkingSSO: 'Redirection vers votre fournisseur SSO...',
+    ssoLinkSuccess: 'Votre identité SSO a été associée avec succès.',
+    ssoLinkError: 'Impossible d’associer votre identité SSO. Veuillez réessayer.',
+
     // Multi-Factor Authentication
     passkeysSection: 'Clés d’accès',
     passkeysDescription:
@@ -464,6 +519,17 @@ export const settingsTranslations = {
     passwordMismatch: 'Пароли не совпадают.',
     passwordUpdated: 'Пароль успешно обновлён.',
     passwordUpdateError: 'Не удалось обновить пароль.',
+
+    // SSO Identity Linking
+    ssoSection: 'Идентификатор SSO',
+    ssoDescription:
+      'Свяжите свою учетную запись GenAI Core с внешним идентификатором SSO. Вам потребуется пройти аутентификацию у поставщика SSO.',
+    ssoLinked: 'Ваша учетная запись связана с идентификатором SSO.',
+    ssoNotLinked: 'Эта учетная запись не связана с идентификатором SSO.',
+    linkSSOAccount: 'Связать учетную запись SSO',
+    linkingSSO: 'Перенаправление к поставщику SSO...',
+    ssoLinkSuccess: 'Идентификатор SSO успешно связан.',
+    ssoLinkError: 'Не удалось связать идентификатор SSO. Повторите попытку.',
 
     // Multi-Factor Authentication
     passkeysSection: 'Ключи доступа',

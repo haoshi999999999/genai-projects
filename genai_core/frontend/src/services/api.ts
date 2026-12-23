@@ -420,6 +420,33 @@ export async function exchangeSSOCode(
   return await response.json()
 }
 
+
+// Start linking the authenticated GenAI Core account to an SSO identity.
+export async function startSSOLink(): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/auth/sso/link`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    credentials: 'include',
+  })
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+    throw new Error(
+      errorData?.detail || 'Failed to start SSO account linking.'
+    )
+  }
+
+  const result: { authorization_url: string } = await response.json()
+
+  if (!result.authorization_url) {
+    throw new Error('The SSO response did not contain an authorization URL.')
+  }
+
+  // Preserve the existing GenAI Core access token.
+  window.location.assign(result.authorization_url)
+}
+
+
 // ==================================================
 // Register API
 // ==================================================
