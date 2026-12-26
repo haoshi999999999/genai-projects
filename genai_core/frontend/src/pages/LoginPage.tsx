@@ -283,6 +283,7 @@ function LoginPage() {
   const [ssoRequired, setSsoRequired] = useState(false)
   const [ssoAvailable, setSsoAvailable] = useState(false)
   const [passwordAvailable, setPasswordAvailable] = useState(false)
+  const [passkeyAvailable, setPasskeyAvailable] = useState(false)
 
   const [isLoading, setIsLoading] = useState(false)
   const [isPasskeyLoading, setIsPasskeyLoading] = useState(false)
@@ -391,6 +392,7 @@ function LoginPage() {
     setSsoAvailable(false)
     setPasswordAvailable(false)
     setPassword('')
+    setPasskeyAvailable(false)
     setIsLoading(true)
 
     try {
@@ -400,6 +402,7 @@ function LoginPage() {
       setSsoRequired(policy.sso_required)
       setSsoAvailable(policy.sso_available)
       setPasswordAvailable(policy.password_available)
+      setPasskeyAvailable(policy.passkey_available)
       setEmailVerified(true)
     } catch {
       setErrorMessage(t.loginOptionsError)
@@ -705,7 +708,7 @@ function LoginPage() {
                 )}
 
                 {/* Passkey authentication */}
-                {!ssoRequired && (
+                {passkeyAvailable && !ssoRequired && (
                   <button
                     type="button"
                     className="passkey-button"

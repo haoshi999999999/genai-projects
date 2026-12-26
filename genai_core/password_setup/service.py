@@ -22,7 +22,7 @@ def _token_digest(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def _build_setup_url(token: str) -> str:
+def _build_setup_url(token: str, purpose: str) -> str:
     base_url = os.getenv(
         "PASSWORD_SETUP_FRONTEND_URL",
         "http://localhost:5173/password-setup",
@@ -47,7 +47,10 @@ def _build_setup_url(token: str) -> str:
         parsed.scheme,
         parsed.netloc,
         parsed.path.rstrip("/"),
-        urlencode({"token": token}),
+        urlencode({
+            "token": token,
+            "mode": purpose,
+        }),
         "",
     ))
 
@@ -57,10 +60,16 @@ class PasswordSetupService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def create_setup_link(self, user_id: UUID) -> dict:
-        # Generate and validate the URL before changing database state.
+    async def _create_password_link(
+        self,
+        user_id: UUID,
+        purpose: str,
+        *,
+        commit: bool = True,
+    ) -> dict:
+
         raw_token = secrets.token_urlsafe(32)
-        setup_url = _build_setup_url(raw_token)
+        setup_url = _build_setup_url(raw_token, purpose)
 
         try:
             user_result = await self.db.execute(
@@ -79,21 +88,41 @@ class PasswordSetupService:
             if not user.is_active:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Cannot create a password setup link for an inactive account.",
+                    detail="Cannot create a password link for an inactive account.",
                 )
 
-            if user.password_hash:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="This account already has a local password.",
-                )
+            if purpose == "setup":
+                if user.password_hash:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="This account already has a local password.",
+                    )
+
+            elif purpose == "reset":
+                if not user.password_hash:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="This account does not have a local password to reset.",
+                    )
+
+                if user.sso_required:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=(
+                            "This account requires SSO. "
+                            "Reset its password through the identity provider."
+                        ),
+                    )
+
+            else:
+                raise ValueError("Unsupported password link purpose.")
 
             now = datetime.now(timezone.utc)
             expires_at = now + timedelta(
                 minutes=TOKEN_LIFETIME_MINUTES
             )
 
-            # Revoke every outstanding token for this account.
+            # Revoke all outstanding setup/reset links for this user.
             existing_result = await self.db.execute(
                 select(PasswordSetupToken).where(
                     PasswordSetupToken.user_id == user_id,
@@ -109,20 +138,57 @@ class PasswordSetupService:
                 PasswordSetupToken(
                     user_id=user_id,
                     token_hash=_token_digest(raw_token),
+                    purpose=purpose,
                     expires_at=expires_at,
                 )
             )
 
-            await self.db.commit()
+            # Normal admin operations commit here.
+            # Emergency recovery leaves commit/rollback to its caller.
+            if commit:
+                await self.db.commit()
 
         except Exception:
-            await self.db.rollback()
+            # Only roll back when this method owns the transaction.
+            # With commit=False, the calling recovery service owns it.
+            if commit:
+                await self.db.rollback()
             raise
 
         return {
             "setup_url": setup_url,
             "expires_at": expires_at,
         }
+
+    async def create_setup_link(self, user_id: UUID) -> dict:
+        return await self._create_password_link(
+            user_id=user_id,
+            purpose="setup",
+            commit=True,
+        )
+
+    async def create_reset_link(self, user_id: UUID) -> dict:
+        return await self._create_password_link(
+            user_id=user_id,
+            purpose="reset",
+            commit=True,
+        )
+
+    async def create_reset_link_in_transaction(
+        self,
+        user_id: UUID,
+    ) -> dict:
+        """
+        Create a password-reset link without committing.
+
+        The caller must commit or roll back the transaction.
+        Intended for atomic emergency administrator recovery.
+        """
+        return await self._create_password_link(
+            user_id=user_id,
+            purpose="reset",
+            commit=False,
+        )
 
     async def complete_setup(
         self,
@@ -133,16 +199,14 @@ class PasswordSetupService:
         if not token or not password:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="A valid setup token and password are required.",
+                detail="A valid password link and password are required.",
             )
 
         validate_password(password)
-
         digest = _token_digest(token)
 
         try:
-            # First read identifies the account. The token is revalidated
-            # under lock below before it can be consumed.
+            # Initial lookup identifies the account.
             initial_result = await self.db.execute(
                 select(PasswordSetupToken).where(
                     PasswordSetupToken.token_hash == digest
@@ -153,10 +217,12 @@ class PasswordSetupService:
             if initial_record is None:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="This password setup link is invalid or has expired.",
+                    detail="This password link is invalid or has expired.",
                 )
 
-            # Lock order is always User first, then PasswordSetupToken.
+            # Always acquire locks in this order:
+            # 1. User
+            # 2. PasswordSetupToken
             user_result = await self.db.execute(
                 select(User)
                 .where(User.user_id == initial_record.user_id)
@@ -167,16 +233,10 @@ class PasswordSetupService:
             if user is None or not user.is_active:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="This password setup link is invalid or has expired.",
+                    detail="This password link is invalid or has expired.",
                 )
 
-            if user.password_hash:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="A local password has already been configured.",
-                )
-
-            # Re-read and lock the token after acquiring the user lock.
+            # Re-read and lock token after acquiring the user lock.
             token_result = await self.db.execute(
                 select(PasswordSetupToken)
                 .where(PasswordSetupToken.token_hash == digest)
@@ -195,19 +255,56 @@ class PasswordSetupService:
             ):
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="This password setup link is invalid or has expired.",
+                    detail="This password link is invalid or has expired.",
+                )
+
+            if record.purpose == "setup":
+                if user.password_hash:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="A local password has already been configured.",
+                    )
+
+                success_message = (
+                    "Password successfully configured. "
+                    "You can now return to the login page."
+                )
+
+            elif record.purpose == "reset":
+                if not user.password_hash:
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="This account no longer has a local password.",
+                    )
+
+                if user.sso_required:
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=(
+                            "This account requires SSO. "
+                            "Use your identity provider to manage your password."
+                        ),
+                    )
+
+                success_message = (
+                    "Password successfully reset. "
+                    "You can now return to the login page."
+                )
+
+            else:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="This password link has an unsupported purpose.",
                 )
 
             user.password_hash = hash_password(password)
             record.consumed_at = now
 
-            # SSO policy fields are intentionally unchanged.
+            # Do not change SSO settings or linked external identities.
             await self.db.commit()
 
         except Exception:
             await self.db.rollback()
             raise
 
-        return {
-            "message": "Password successfully configured. You can now return to the login page."
-        }
+        return {"message": success_message}

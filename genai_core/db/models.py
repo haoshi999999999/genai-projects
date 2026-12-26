@@ -12,6 +12,7 @@ from sqlalchemy import (
     LargeBinary,
     JSON,
     UniqueConstraint,
+    CheckConstraint,
     func,
 )
 from sqlalchemy.orm import declarative_base, relationship
@@ -518,6 +519,14 @@ class PasswordSetupToken(Base):
         unique=True,
     )
 
+    # Distinguishes initial password setup from an administrator reset.
+    purpose = Column(
+        String(20),
+        nullable=False,
+        default="setup",
+        server_default="setup",
+    )
+
     created_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -538,4 +547,109 @@ class PasswordSetupToken(Base):
     revoked_at = Column(
         DateTime(timezone=True),
         nullable=True,
+    )
+
+# ==================================================
+# EMERGENCY ADMINISTRATOR RECOVERY
+# ==================================================
+
+class EmergencyRecoveryCredential(Base):
+    """
+    Stores the hash of the currently active emergency
+    administrator recovery code.
+
+    Only one credential is active at a time.
+    The raw recovery code is never stored.
+    """
+
+    __tablename__ = "emergency_recovery_credentials"
+
+    __table_args__ = (
+        CheckConstraint(
+            "credential_id = 1",
+            name="ck_emergency_recovery_singleton",
+        ),
+    )
+
+    credential_id = Column(
+        Integer,
+        primary_key=True,
+        default=1,
+    )
+
+    code_hash = Column(
+        String(64),
+        nullable=False,
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+    expires_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+    )
+
+    consumed_at = Column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+
+# ==================================================
+# SECURITY AUDIT EVENTS
+# ==================================================
+
+class SecurityAuditEvent(Base):
+    """
+    Records security-sensitive operations without
+    storing passwords, recovery codes, or reset tokens.
+    """
+
+    __tablename__ = "security_audit_events"
+
+    event_id = Column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+
+    event_type = Column(
+        String(100),
+        nullable=False,
+        index=True,
+    )
+
+    outcome = Column(
+        String(30),
+        nullable=False,
+    )
+
+    target_user_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("users.user_id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+
+    client_ip = Column(
+        String(45),
+        nullable=True,
+    )
+
+    details = Column(
+        JSON,
+        nullable=False,
+        default=dict,
+        server_default="{}",
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        index=True,
     )

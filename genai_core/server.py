@@ -14,6 +14,7 @@ from mfa.router import create_mfa_router
 from passkeys.router import create_passkeys_router
 from sso.router import create_sso_router
 from password_setup.router import create_password_setup_router
+from emergency_recovery.router import create_emergency_recovery_router
 
 import jwt
 import secrets
@@ -59,6 +60,7 @@ from db.models import (
     Message,
     UserMFA,
     ExternalIdentity,
+    PasskeyCredential,
 )
 
 from mfa.schemas import MFALoginRequest
@@ -549,6 +551,13 @@ app.include_router(
     )
 )
 
+app.include_router(
+    create_emergency_recovery_router(
+        get_db_dependency=get_db,
+        rate_limit_secret=SECRET_KEY,
+    )
+)
+
 # ==================================================
 # 12. SESSION OWNERSHIP VALIDATION
 # ==================================================
@@ -838,6 +847,9 @@ async def get_login_policy(
     password_available:
         True when an active account has a configured local
         password and is permitted to use password authentication.
+
+    passkey_available:
+        True when an active account has at least one registered passkey.
     """
 
     await limit_requests(
@@ -862,12 +874,13 @@ async def get_login_policy(
     user = result.scalar_one_or_none()
 
     # Unknown email:
-    # Allow SSO provisioning when global SSO is enabled.
+    # Authentication is available only to existing accounts.
     if user is None:
         return {
             "sso_required": False,
-            "sso_available": sso_settings.enabled,
+            "sso_available": False,
             "password_available": False,
+            "passkey_available": False,
         }
 
     # Inactive account:
@@ -877,13 +890,25 @@ async def get_login_policy(
             "sso_required": False,
             "sso_available": False,
             "password_available": False,
+            "passkey_available": False,
         }
 
-    # A local password is available only when:
-    # 1. A password hash exists.
-    # 2. SSO is not mandatory for this account.
+    # Local password availability.
     password_available = bool(
         user.password_hash and not user.sso_required
+    )
+
+    # Check whether the user has at least one registered passkey.
+    passkey_result = await db.execute(
+        select(PasskeyCredential.passkey_id)
+        .where(
+            PasskeyCredential.user_id == user.user_id
+        )
+        .limit(1)
+    )
+
+    passkey_available = (
+        passkey_result.scalar_one_or_none() is not None
     )
 
     # Application-wide SSO is disabled.
@@ -892,6 +917,7 @@ async def get_login_policy(
             "sso_required": user.sso_required,
             "sso_available": False,
             "password_available": password_available,
+            "passkey_available": passkey_available,
         }
 
     # Check whether this account has an identity linked
@@ -903,7 +929,9 @@ async def get_login_policy(
         ).limit(1)
     )
 
-    identity_linked = identity_result.scalar_one_or_none() is not None
+    identity_linked = (
+        identity_result.scalar_one_or_none() is not None
+    )
 
     sso_available = (
         user.sso_access_allowed
@@ -914,6 +942,7 @@ async def get_login_policy(
         "sso_required": user.sso_required,
         "sso_available": sso_available,
         "password_available": password_available,
+        "passkey_available": passkey_available,
     }
 
 @app.post("/login")

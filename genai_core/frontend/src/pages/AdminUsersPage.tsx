@@ -9,6 +9,7 @@ import {
   updateUserStatus,
   updateUserSSO,
   createPasswordSetupLink,
+  createPasswordResetLink,
   type UserResponse,
 } from '../services/api'
 
@@ -54,7 +55,14 @@ function AdminUsersPage() {
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null)
   const [creatingPasswordSetupUserId, setCreatingPasswordSetupUserId] = useState<string | null>(null)
   const [passwordSetupLinks, setPasswordSetupLinks] = useState<
-    Record<string, { url: string; expiresAt: string }>
+    Record<
+      string,
+      {
+        url: string
+        expiresAt: string
+        purpose: 'setup' | 'reset'
+      }
+    >
   >({})
   const [copiedPasswordSetupUserId, setCopiedPasswordSetupUserId] = useState<string | null>(null)
 
@@ -297,8 +305,26 @@ function AdminUsersPage() {
   }
 
   // Generate a one-time password setup link for an account without a password.
-  const handleCreatePasswordSetupLink = async (user: UserResponse) => {
-    if (!user.is_active || user.password_configured) {
+    // Generate a one-time password setup or reset link.
+  const handleCreatePasswordLink = async (
+    user: UserResponse,
+    purpose: 'setup' | 'reset'
+  ) => {
+    // Both operations require an active account.
+    if (!user.is_active) {
+      return
+    }
+
+    // Setup is only for accounts without a local password.
+    if (purpose === 'setup' && user.password_configured) {
+      return
+    }
+
+    // Reset requires an existing local password and optional SSO.
+    if (
+      purpose === 'reset' &&
+      (!user.password_configured || user.sso_required)
+    ) {
       return
     }
 
@@ -314,16 +340,27 @@ function AdminUsersPage() {
     setSuccess(null)
 
     try {
-      const result = await createPasswordSetupLink(user.user_id)
+      const result =
+        purpose === 'setup'
+          ? await createPasswordSetupLink(user.user_id)
+          : await createPasswordResetLink(user.user_id)
+
       setPasswordSetupLinks((current) => ({
         ...current,
         [user.user_id]: {
           url: result.setup_url,
           expiresAt: result.expires_at,
+          purpose,
         },
       }))
+
       setCopiedPasswordSetupUserId(null)
-      setSuccess(`${passwordSetupT.adminSetUp}: ${user.email}`)
+
+      setSuccess(
+        `${purpose === 'setup'
+          ? passwordSetupT.adminSetUp
+          : passwordSetupT.adminReset}: ${user.email}`
+      )
     } catch (err) {
       setError(
         err instanceof Error
@@ -853,23 +890,57 @@ function AdminUsersPage() {
                             {isSaving ? t.saving : t.save}
                           </button>
 
+                                                    {/* Set up password for accounts without one */}
                           {!user.password_configured && (
                             <button
                               type="button"
                               className="btn-password-setup"
-                              onClick={() => void handleCreatePasswordSetupLink(user)}
+                              onClick={() =>
+                                void handleCreatePasswordLink(user, 'setup')
+                              }
                               disabled={
                                 !user.is_active ||
                                 creatingPasswordSetupUserId !== null ||
                                 isDeleting
                               }
-                              title={!user.is_active ? passwordSetupT.adminInactive : undefined}
+                              title={
+                                !user.is_active
+                                  ? passwordSetupT.adminInactive
+                                  : undefined
+                              }
                             >
                               {creatingPasswordSetupUserId === user.user_id
                                 ? passwordSetupT.adminGenerating
-                                : passwordSetupLinks[user.user_id]
+                                : passwordSetupLinks[user.user_id]?.purpose === 'setup'
                                   ? passwordSetupT.adminGenerateAgain
                                   : passwordSetupT.adminSetUp}
+                            </button>
+                          )}
+
+                          {/* Reset password for eligible existing accounts */}
+                          {user.password_configured && !user.sso_required && (
+                            <button
+                              type="button"
+                              className="btn-password-setup"
+                              onClick={() =>
+                                void handleCreatePasswordLink(user, 'reset')
+                              }
+                              disabled={
+                                !user.is_active ||
+                                creatingPasswordSetupUserId !== null ||
+                                isDeleting
+                              }
+                              title={
+                                !user.is_active
+                                  ? passwordSetupT.adminInactive
+                                  : undefined
+                              }
+                            >
+                              {creatingPasswordSetupUserId === user.user_id
+                                ? passwordSetupT.adminGenerating
+                                : passwordSetupLinks[user.user_id]?.purpose === 'reset'
+                                  ? passwordSetupT.adminGenerateAgain
+                                  : passwordSetupT.adminReset}
                             </button>
                           )}
 
@@ -924,7 +995,9 @@ function AdminUsersPage() {
                         {passwordSetupLinks[user.user_id] && (
                           <div className="password-setup-link-panel">
                             <label>
-                              {passwordSetupT.adminSetUp}
+                              {passwordSetupLinks[user.user_id].purpose === 'setup'
+                              ? passwordSetupT.adminSetUp
+                              : passwordSetupT.adminReset}
                               <input
                                 type="text"
                                 readOnly

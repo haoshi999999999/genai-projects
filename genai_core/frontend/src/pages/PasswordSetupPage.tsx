@@ -14,6 +14,11 @@ function PasswordSetupPage() {
   const [token] = useState(
     () => new URLSearchParams(window.location.search).get('token') ?? ''
   )
+
+  const [isReset] = useState(
+    () => new URLSearchParams(window.location.search).get('mode') === 'reset'
+  )
+
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -22,6 +27,12 @@ function PasswordSetupPage() {
 
   const language = getSavedLanguage() as SupportedLanguage
   const t = passwordSetupTranslations[language] ?? passwordSetupTranslations.en
+
+  const pageTitle = isReset ? t.resetPageTitle : t.pageTitle
+  const pageDescription = isReset ? t.resetPageDescription : t.pageDescription
+  const successTitle = isReset ? t.resetSuccessTitle : t.successTitle
+  const submitLabel = isReset ? t.resetSubmit : t.submit
+  const submittingLabel = isReset ? t.resetSubmitting : t.submitting
 
   // Keep the token only in component memory, not in the visible URL/history.
   useEffect(() => {
@@ -54,6 +65,7 @@ function PasswordSetupPage() {
     }
 
     setSubmitting(true)
+
     try {
       await completePasswordSetup(token, password)
       setSuccess(true)
@@ -69,11 +81,11 @@ function PasswordSetupPage() {
   return (
     <main className="password-setup-page">
       <section className="password-setup-card">
-        <h1>{success ? t.successTitle : t.pageTitle}</h1>
+        <h1>{success ? successTitle : pageTitle}</h1>
 
         {success ? (
           <>
-            <p>{t.successTitle}</p>
+            <p>{successTitle}</p>
             <p className="password-setup-note">{t.ssoNote}</p>
             <Link className="password-setup-submit" to="/">
               {t.loginLink}
@@ -81,7 +93,7 @@ function PasswordSetupPage() {
           </>
         ) : (
           <>
-            <p>{t.pageDescription}</p>
+            <p>{pageDescription}</p>
 
             {!token ? (
               <p className="password-setup-error">{t.missingToken}</p>
@@ -127,7 +139,7 @@ function PasswordSetupPage() {
                   type="submit"
                   disabled={submitting}
                 >
-                  {submitting ? t.submitting : t.submit}
+                  {submitting ? submittingLabel : submitLabel}
                 </button>
               </form>
             )}

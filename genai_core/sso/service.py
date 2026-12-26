@@ -533,85 +533,126 @@ class SSOService:
 
             return existing_user
 
-        # A new local account requires a verified email.
-        # Existing external identities remain resolvable by
-        # issuer + subject even if the provider later omits email.
-        email = claims.get("email")
+        # Automatic SSO provisioning is disabled.
+        # Only explicitly linked GenAI Core accounts can use SSO.
+        raise SSOAuthenticationError(
+            "No GenAI Core account is linked to this SSO identity. "
+            "Contact an administrator."
+        )
 
-        if (
-            not isinstance(email, str)
-            or not email.strip()
-            or claims.get("email_verified") is not True
-        ):
-            raise SSOAuthenticationError(
-                "A new account requires a verified email address."
-            )
+    # ---------------------------------------------------------
+    # OLD SSO AUTO-PROVISIONING LOGIC (temporarily commented out)
+    # Retained below for reference.
+    # ---------------------------------------------------------
 
-        first_name = claims.get("given_name")
-        last_name = claims.get("family_name")
+    # async def _resolve_local_user(
+    #     self,
+    #     claims: dict[str, Any],
+    # ):
+    #     issuer = claims["iss"]
+    #     subject = claims["sub"]
 
-        if not isinstance(first_name, str):
-            first_name = None
+    #     existing_user = (
+    #         await self.repository.get_user_by_external_identity(
+    #             issuer=issuer,
+    #             subject=subject,
+    #         )
+    #     )
 
-        if not isinstance(last_name, str):
-            last_name = None
+    #     if existing_user is not None:
+    #         if not existing_user.is_active:
+    #             raise SSOAuthenticationError(
+    #                 "This application account is disabled. "
+    #                 "Contact an administrator."
+    #             )
 
-        try:
-            user = await self.repository.create_sso_user(
-                email=email,
-                issuer=issuer,
-                subject=subject,
-                first_name=first_name,
-                last_name=last_name,
-            )
+    #         if not existing_user.sso_access_allowed:
+    #             raise SSOAuthenticationError(
+    #                 "SSO access is disabled for this account. "
+    #                 "Contact an administrator."
+    #             )
 
-            await self.db.commit()
-            return user
+    #         return existing_user
 
-        except EmailAlreadyExistsError as exc:
-            await self.db.rollback()
-            raise SSOAuthenticationError(
-                "An account with this email already exists. "
-                "Sign in using that account before linking another identity."
-            ) from exc
+    #     # A new local account requires a verified email.
+    #     # Existing external identities remain resolvable by
+    #     # issuer + subject even if the provider later omits email.
+    #     email = claims.get("email")
 
-        except DefaultRoleNotFoundError as exc:
-            await self.db.rollback()
-            logger.error("The local default user role is missing.")
-            raise SSOAuthenticationError(
-                "The application is not configured to provision new users."
-            ) from exc
+    #     if (
+    #         not isinstance(email, str)
+    #         or not email.strip()
+    #         or claims.get("email_verified") is not True
+    #     ):
+    #         raise SSOAuthenticationError(
+    #             "A new account requires a verified email address."
+    #         )
 
-        except IntegrityError as exc:
-            # Another callback may have created this external identity
-            # concurrently. Re-resolve it after rolling back.
-            await self.db.rollback()
+    #     first_name = claims.get("given_name")
+    #     last_name = claims.get("family_name")
 
-            existing_user = (
-                await self.repository.get_user_by_external_identity(
-                    issuer=issuer,
-                    subject=subject,
-                )
-            )
+    #     if not isinstance(first_name, str):
+    #         first_name = None
 
-            if existing_user is not None:
-                if not existing_user.is_active:
-                    raise SSOAuthenticationError(
-                        "This application account is disabled. "
-                        "Contact an administrator."
-                    )
+    #     if not isinstance(last_name, str):
+    #         last_name = None
 
-                if not existing_user.sso_access_allowed:
-                    raise SSOAuthenticationError(
-                        "SSO access is disabled for this account. "
-                        "Contact an administrator."
-                    )
+    #     try:
+    #         user = await self.repository.create_sso_user(
+    #             email=email,
+    #             issuer=issuer,
+    #             subject=subject,
+    #             first_name=first_name,
+    #             last_name=last_name,
+    #         )
 
-                return existing_user
+    #         await self.db.commit()
+    #         return user
 
-            raise SSOAuthenticationError(
-                "Unable to create the local user account."
-            ) from exc
+    #     except EmailAlreadyExistsError as exc:
+    #         await self.db.rollback()
+    #         raise SSOAuthenticationError(
+    #             "An account with this email already exists. "
+    #             "Sign in using that account before linking another identity."
+    #         ) from exc
+
+    #     except DefaultRoleNotFoundError as exc:
+    #         await self.db.rollback()
+    #         logger.error("The local default user role is missing.")
+    #         raise SSOAuthenticationError(
+    #             "The application is not configured to provision new users."
+    #         ) from exc
+
+    #     except IntegrityError as exc:
+    #         # Another callback may have created this external identity
+    #         # concurrently. Re-resolve it after rolling back.
+    #         await self.db.rollback()
+
+    #         existing_user = (
+    #             await self.repository.get_user_by_external_identity(
+    #                 issuer=issuer,
+    #                 subject=subject,
+    #             )
+    #         )
+
+    #         if existing_user is not None:
+    #             if not existing_user.is_active:
+    #                 raise SSOAuthenticationError(
+    #                     "This application account is disabled. "
+    #                     "Contact an administrator."
+    #                 )
+
+    #             if not existing_user.sso_access_allowed:
+    #                 raise SSOAuthenticationError(
+    #                     "SSO access is disabled for this account. "
+    #                     "Contact an administrator."
+    #                 )
+
+    #             return existing_user
+
+    #         raise SSOAuthenticationError(
+    #             "Unable to create the local user account."
+    #         ) from exc
 
     # ---------------------------------------------------------
     # Complete callback and issue one-time exchange code

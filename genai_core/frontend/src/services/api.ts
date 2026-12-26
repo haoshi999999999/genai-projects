@@ -49,6 +49,7 @@ export interface LoginPolicyResponse {
   sso_required: boolean
   sso_available: boolean
   password_available: boolean
+  passkey_available: boolean
 }
 
 // Request to complete MFA login
@@ -1234,6 +1235,27 @@ export async function completePasswordSetup(
     const errorData = await response.json().catch(() => null)
     throw new Error(
       errorData?.detail || 'Failed to complete password setup.'
+    )
+  }
+
+  return await response.json()
+}
+
+export async function createPasswordResetLink(
+  userId: string
+): Promise<PasswordSetupLinkResponse> {
+  const response = await fetch(
+    `${API_BASE_URL}/users/${userId}/password-reset`,
+    {
+      method: 'POST',
+      headers: getAuthHeaders(),
+    }
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null)
+    throw new Error(
+      errorData?.detail || 'Failed to generate password reset link.'
     )
   }
 
