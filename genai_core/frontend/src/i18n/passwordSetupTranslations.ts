@@ -15,17 +15,25 @@ const en = {
   loginLink: 'Return to login',
   ssoNote: 'If your administrator requires SSO for this account, continue using SSO to sign in.',
   setupError: 'Unable to set up your password.',
+
+  resetPageTitle: 'Reset your password',
+  resetPageDescription: 'Enter and confirm your new password.',
+  resetSuccessTitle: 'Password successfully reset',
+  resetSubmit: 'Reset password',
+  resetSubmitting: 'Resetting password...',
+
   adminSetUp: 'Set Up Password',
+  adminReset: 'Reset Password',
   adminGenerating: 'Generating...',
   adminGenerateAgain: 'Generate New Link',
   adminCopy: 'Copy Link',
   adminCopied: 'Copied',
   adminExpires: 'Link expires:',
   adminLinkWarning: 'This link can be used once and expires after 30 minutes. Generating another link invalidates this one.',
-  adminInactive: 'Enable this account before generating a password setup link.',
+  adminInactive: 'Enable this account before generating a password setup or reset link.',
   adminReplaceConfirm: 'Generating a new link will invalidate the previous link. Continue?',
   adminCopyError: 'Could not copy the link. Please select and copy it manually.',
-  adminGenerateError: 'Could not generate a password setup link.',
+  adminGenerateError: 'Could not generate a password setup or reset link.',
 } as const
 
 const zhCN = {
@@ -43,17 +51,25 @@ const zhCN = {
   loginLink: '返回登录',
   ssoNote: '如果管理员要求此账户使用 SSO，请继续使用 SSO 登录。',
   setupError: '无法设置密码。',
+
+  resetPageTitle: '重置密码',
+  resetPageDescription: '请输入并确认您的新密码。',
+  resetSuccessTitle: '密码重置成功',
+  resetSubmit: '重置密码',
+  resetSubmitting: '正在重置密码...',
+
   adminSetUp: '设置密码',
+  adminReset: '重置密码',
   adminGenerating: '正在生成...',
   adminGenerateAgain: '生成新链接',
   adminCopy: '复制链接',
   adminCopied: '已复制',
   adminExpires: '链接过期时间：',
   adminLinkWarning: '此链接只能使用一次，并将在 30 分钟后过期。生成新链接会使当前链接失效。',
-  adminInactive: '请先启用此账户，然后再生成密码设置链接。',
+  adminInactive: '请先启用此账户，然后再生成密码设置或重置链接。',
   adminReplaceConfirm: '生成新链接将使之前的链接失效。是否继续？',
   adminCopyError: '无法复制链接。请手动选择并复制。',
-  adminGenerateError: '无法生成密码设置链接。',
+  adminGenerateError: '无法生成密码设置或重置链接。',
 }
 
 const zhTW = {
@@ -71,17 +87,25 @@ const zhTW = {
   loginLink: '返回登入',
   ssoNote: '如果管理員要求此帳戶使用 SSO，請繼續使用 SSO 登入。',
   setupError: '無法設定密碼。',
+
+  resetPageTitle: '重設密碼',
+  resetPageDescription: '請輸入並確認您的新密碼。',
+  resetSuccessTitle: '密碼重設成功',
+  resetSubmit: '重設密碼',
+  resetSubmitting: '正在重設密碼...',
+
   adminSetUp: '設定密碼',
+  adminReset: '重設密碼',
   adminGenerating: '正在產生...',
   adminGenerateAgain: '產生新連結',
   adminCopy: '複製連結',
   adminCopied: '已複製',
   adminExpires: '連結到期時間：',
   adminLinkWarning: '此連結只能使用一次，並會在 30 分鐘後到期。產生新連結會使目前的連結失效。',
-  adminInactive: '請先啟用此帳戶，再產生密碼設定連結。',
+  adminInactive: '請先啟用此帳戶，再產生密碼設定或重設連結。',
   adminReplaceConfirm: '產生新連結將使先前的連結失效。是否繼續？',
   adminCopyError: '無法複製連結。請手動選取並複製。',
-  adminGenerateError: '無法產生密碼設定連結。',
+  adminGenerateError: '無法產生密碼設定或重設連結。',
 }
 
 const de = {
@@ -99,17 +123,25 @@ const de = {
   loginLink: 'Zur Anmeldung',
   ssoNote: 'Wenn Ihr Administrator SSO für dieses Konto vorschreibt, melden Sie sich weiterhin über SSO an.',
   setupError: 'Das Passwort konnte nicht eingerichtet werden.',
+
+  resetPageTitle: 'Passwort zurücksetzen',
+  resetPageDescription: 'Geben Sie Ihr neues Passwort ein und bestätigen Sie es.',
+  resetSuccessTitle: 'Passwort erfolgreich zurückgesetzt',
+  resetSubmit: 'Passwort zurücksetzen',
+  resetSubmitting: 'Passwort wird zurückgesetzt...',
+
   adminSetUp: 'Passwort einrichten',
+  adminReset: 'Passwort zurücksetzen',
   adminGenerating: 'Wird erstellt...',
   adminGenerateAgain: 'Neuen Link erstellen',
   adminCopy: 'Link kopieren',
   adminCopied: 'Kopiert',
   adminExpires: 'Link läuft ab:',
   adminLinkWarning: 'Dieser Link kann einmal verwendet werden und läuft nach 30 Minuten ab. Ein neuer Link macht den vorherigen ungültig.',
-  adminInactive: 'Aktivieren Sie dieses Konto, bevor Sie einen Link zur Passworteinrichtung erstellen.',
+  adminInactive: 'Aktivieren Sie dieses Konto, bevor Sie einen Link zur Passworteinrichtung oder zum Zurücksetzen erstellen.',
   adminReplaceConfirm: 'Ein neuer Link macht den vorherigen ungültig. Fortfahren?',
   adminCopyError: 'Der Link konnte nicht kopiert werden. Bitte kopieren Sie ihn manuell.',
-  adminGenerateError: 'Der Link zur Passworteinrichtung konnte nicht erstellt werden.',
+  adminGenerateError: 'Der Link zur Passworteinrichtung oder zum Zurücksetzen konnte nicht erstellt werden.',
 }
 
 const fr = {
@@ -127,17 +159,25 @@ const fr = {
   loginLink: 'Retour à la connexion',
   ssoNote: 'Si votre administrateur exige le SSO pour ce compte, continuez à utiliser le SSO pour vous connecter.',
   setupError: 'Impossible de configurer le mot de passe.',
+
+  resetPageTitle: 'Réinitialiser votre mot de passe',
+  resetPageDescription: 'Saisissez et confirmez votre nouveau mot de passe.',
+  resetSuccessTitle: 'Mot de passe réinitialisé avec succès',
+  resetSubmit: 'Réinitialiser le mot de passe',
+  resetSubmitting: 'Réinitialisation en cours...',
+
   adminSetUp: 'Configurer le mot de passe',
+  adminReset: 'Réinitialiser le mot de passe',
   adminGenerating: 'Génération...',
   adminGenerateAgain: 'Générer un nouveau lien',
   adminCopy: 'Copier le lien',
   adminCopied: 'Copié',
   adminExpires: 'Le lien expire le :',
   adminLinkWarning: 'Ce lien ne peut être utilisé qu’une seule fois et expire après 30 minutes. Un nouveau lien invalide le précédent.',
-  adminInactive: 'Activez ce compte avant de générer un lien de configuration.',
+  adminInactive: 'Activez ce compte avant de générer un lien de configuration ou de réinitialisation.',
   adminReplaceConfirm: 'La création d’un nouveau lien invalidera le précédent. Continuer ?',
   adminCopyError: 'Impossible de copier le lien. Veuillez le sélectionner et le copier manuellement.',
-  adminGenerateError: 'Impossible de générer le lien de configuration.',
+  adminGenerateError: 'Impossible de générer le lien de configuration ou de réinitialisation.',
 }
 
 const ru = {
@@ -155,17 +195,25 @@ const ru = {
   loginLink: 'Вернуться ко входу',
   ssoNote: 'Если администратор требует использовать SSO для этой учётной записи, продолжайте входить через SSO.',
   setupError: 'Не удалось настроить пароль.',
+
+  resetPageTitle: 'Сброс пароля',
+  resetPageDescription: 'Введите и подтвердите новый пароль.',
+  resetSuccessTitle: 'Пароль успешно сброшен',
+  resetSubmit: 'Сбросить пароль',
+  resetSubmitting: 'Сброс пароля...',
+
   adminSetUp: 'Настроить пароль',
+  adminReset: 'Сбросить пароль',
   adminGenerating: 'Создание...',
   adminGenerateAgain: 'Создать новую ссылку',
   adminCopy: 'Копировать ссылку',
   adminCopied: 'Скопировано',
   adminExpires: 'Срок действия ссылки истекает:',
   adminLinkWarning: 'Эту ссылку можно использовать только один раз. Она истекает через 30 минут. Создание новой ссылки аннулирует предыдущую.',
-  adminInactive: 'Сначала активируйте эту учётную запись, чтобы создать ссылку для настройки пароля.',
+  adminInactive: 'Сначала активируйте эту учётную запись, чтобы создать ссылку для настройки или сброса пароля.',
   adminReplaceConfirm: 'Создание новой ссылки аннулирует предыдущую. Продолжить?',
   adminCopyError: 'Не удалось скопировать ссылку. Выделите и скопируйте её вручную.',
-  adminGenerateError: 'Не удалось создать ссылку для настройки пароля.',
+  adminGenerateError: 'Не удалось создать ссылку для настройки или сброса пароля.',
 }
 
 type PasswordSetupTranslation = {
