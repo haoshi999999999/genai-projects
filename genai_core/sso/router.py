@@ -331,7 +331,7 @@ def create_sso_router(
         await db.commit()
 
         if user.mfa and user.mfa.mfa_enabled:
-            challenge_token = mfa_challenge_token_factory(user)
+            challenge_token = mfa_challenge_token_factory(user, auth_method="sso")
 
             return SSOExchangeResponse(
                 status="mfa_required",

@@ -105,3 +105,11 @@ Demo/V2/
 # Demo video captions
 *.srt
 *~
+# Local WEBM demo recordings
+*.webm
+
+# Local MFA enrollment QR image
+genai_core/mfa_enrollment_qr.png
+
+# Local database model backup
+genai_core/db/models.py.backup
