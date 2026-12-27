@@ -412,13 +412,17 @@ def create_access_token(user):
     )
 
 
-def create_mfa_challenge_token(user):
+def create_mfa_challenge_token(user, auth_method="password"):
+    if auth_method not in {"password", "sso"}:
+        raise ValueError("Unsupported MFA authentication method.")
+
     expire = datetime.now(timezone.utc) + timedelta(minutes=5)
 
     payload = {
         "sub": str(user.user_id),
         "exp": expire,
         "purpose": "mfa_challenge",
+        "auth_method": auth_method,
         "jti": secrets.token_urlsafe(16),
     }
 
@@ -1114,6 +1118,14 @@ async def login_with_mfa(
                 detail="Invalid MFA challenge token."
             )
 
+        auth_method = payload.get("auth_method")
+
+        if auth_method not in {"password", "sso"}:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid MFA challenge token."
+            )
+
         subject = payload.get("sub")
 
         if not subject:
@@ -1167,10 +1179,13 @@ async def login_with_mfa(
         )
 
     # Revalidate account status and authentication policy.
-    if not user.is_active or user.sso_required:
+    # SSO-required accounts may complete MFA only through an SSO challenge.
+    if not user.is_active or (
+        user.sso_required and auth_method != "sso"
+    ):
         raise HTTPException(
             status_code=401,
-            detail="This account cannot complete password authentication."
+            detail="This account cannot complete this authentication flow."
         )
 
     # --------------------------------------------------
