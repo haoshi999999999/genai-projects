@@ -1,4 +1,4 @@
-﻿# GenAI Core â€” RAG and Document Architecture
+# GenAI Core - RAG and Document Architecture
 
 ## 1. Purpose
 
@@ -52,9 +52,9 @@ Conceptually:
 
 ```text
 memory/document_store/
-â”œâ”€â”€ shared/
-â””â”€â”€ users/
-    â””â”€â”€ <user-key>/
+|-- shared/
+`-- users/
+    `-- <user-key>/
 ```
 
 Retrieval must respect the authenticated user's scope. A private index must not be exposed to another user. Shared retrieval is controlled by the retrieval options and the application's document-access rules.
