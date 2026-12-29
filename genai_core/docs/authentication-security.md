@@ -1,4 +1,4 @@
-﻿# GenAI Core â€” Authentication and Security
+# GenAI Core - Authentication and Security
 
 ## 1. Security model
 

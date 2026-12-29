@@ -1,4 +1,4 @@
-﻿# GenAI Core â€” Database Design
+# GenAI Core - Database Design
 
 ## 1. Overview
 

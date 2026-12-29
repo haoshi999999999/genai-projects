@@ -1,4 +1,4 @@
-﻿# GenAI Core â€” Application Architecture
+# GenAI Core - Application Architecture
 
 ## 1. System overview
 
